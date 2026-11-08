@@ -3,7 +3,7 @@ import type { GetAllUserModel } from '@/api/types';
 import { PlayerCard } from '@/components/players/PlayerCard';
 import { Button, SectionHeader, Skeleton } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface PlayerRailProps {
   title: string;
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   row: { gap: spacing.sm, paddingBottom: spacing.xs },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

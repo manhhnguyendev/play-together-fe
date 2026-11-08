@@ -17,7 +17,7 @@ import {
   validateEmail,
   validateStrongPassword,
 } from '@/lib/validators';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 const STEPS = ['Xác thực', 'Đặt mật khẩu'] as const;
 
@@ -292,15 +292,15 @@ const styles = StyleSheet.create({
   otpBlock: { gap: spacing.xxs + 2 },
   cooldown: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textMuted,
     paddingVertical: 2,
   },
   link: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.primaryAction,
     paddingVertical: 2,
   },
@@ -313,12 +313,12 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   backLink: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
 });

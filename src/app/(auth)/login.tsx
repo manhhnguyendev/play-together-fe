@@ -8,7 +8,7 @@ import { useContinueAfterSignIn } from '@/features/auth/useContinueAfterSignIn';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { messages, validateEmail } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 export default function LoginScreen() {
   const router = useAppRouter();
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   },
   link: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   divider: {
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   },
   dividerText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
 });

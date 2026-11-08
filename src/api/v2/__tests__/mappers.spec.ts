@@ -2,9 +2,34 @@ import {
   toLegacyOrderStatus,
   toLegacyUserBalance,
   toLegacyUserStatus,
+  toLegacyUserSummary,
   toWireOrderStatus,
 } from '@/api/v2/mappers';
-import type { OrderView } from '@/api/v2/types';
+import type { OrderView, UserSummary } from '@/api/v2/types';
+import { assetOrigin } from '@/lib/assets';
+
+const summary = (part: Partial<UserSummary>): UserSummary => ({
+  id: '2f7e8b4a-3f1c-4f5a-9c2b-1d6e7a8b9c0d',
+  name: 'Ngọc Game Thủ',
+  avatarUrl: null,
+  city: 'Hà Nội',
+  gender: 'FEMALE',
+  bio: null,
+  status: 'ONLINE',
+  isActive: true,
+  isPlayer: true,
+  pricePerHour: 60000,
+  maxHoursPerHire: 4,
+  rating: 4.6,
+  ratingCount: 12,
+  ordersCount: 30,
+  completedOrdersCount: 28,
+  onTimeCount: 26,
+  totalHours: 90,
+  rankingPoints: 120,
+  createdAt: '2026-01-05T02:00:00.000Z',
+  ...part,
+});
 
 type OrderDetail = Pick<OrderView, 'closeReason' | 'endedEarlyBy'>;
 
@@ -112,5 +137,19 @@ describe('toLegacyUserStatus', () => {
     expect(toLegacyUserStatus('MAINTAIN')).toBe('Maintain');
     expect(toLegacyUserStatus('SOMETHING_NEW')).toBe('SOMETHING_NEW');
     expect(toLegacyUserStatus(null)).toBe('');
+  });
+});
+
+describe('avatar URLs', () => {
+  it('turns a stored local upload path into a loadable URL', () => {
+    const mapped = toLegacyUserSummary(summary({ avatarUrl: '/uploads/2026-11/6f1d2a1e.jpg' }));
+    expect(mapped.avatar).toBe(`${assetOrigin()}/uploads/2026-11/6f1d2a1e.jpg`);
+  });
+
+  it('passes an absolute provider URL through and keeps an absent one empty', () => {
+    expect(
+      toLegacyUserSummary(summary({ avatarUrl: 'https://lh3.googleusercontent.com/a=b96-c' })).avatar,
+    ).toBe('https://lh3.googleusercontent.com/a=b96-c');
+    expect(toLegacyUserSummary(summary({ avatarUrl: null })).avatar).toBe('');
   });
 });

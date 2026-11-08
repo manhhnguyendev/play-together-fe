@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface ChipProps {
   label: string;
@@ -57,8 +57,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
   selectedLabel: { color: colors.textOnPrimary },

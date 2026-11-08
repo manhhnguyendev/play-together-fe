@@ -13,7 +13,7 @@ import {
   OTP_LENGTH,
   validateEmail,
 } from '@/lib/validators';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 export default function ForgotPasswordScreen() {
   const router = useAppRouter();
@@ -224,22 +224,22 @@ const styles = StyleSheet.create({
   otpBlock: { gap: spacing.xxs + 2 },
   cooldown: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textMuted,
     paddingVertical: 2,
   },
   resendLink: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.primaryAction,
     paddingVertical: 2,
   },
   loginLink: {
     textAlign: 'center',
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
     marginTop: spacing.xs,
   },

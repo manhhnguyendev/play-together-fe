@@ -24,8 +24,7 @@ import {
   hitSlop,
   radius,
   shadow,
-  spacing,
-} from '@/theme';
+  spacing, type } from '@/theme';
 
 const LOGO = require('../../../assets/images/logo_v2_mark.png');
 
@@ -207,7 +206,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     paddingVertical: 0,
   },
@@ -217,6 +216,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.sm,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     ...shadow.card,
   },
@@ -230,18 +231,18 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1, minWidth: 0, gap: 4, justifyContent: 'center' },
   cardName: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
   cardText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
-    lineHeight: 19,
+    lineHeight: type.bodySmall.lineHeight,
   },
   loadingMore: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
     textAlign: 'center',
     paddingVertical: spacing.md,

@@ -34,7 +34,7 @@ import {
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, radius, spacing, touchTarget } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function EndOrderScreen() {
   const router = useAppRouter();
@@ -422,8 +422,8 @@ const styles = StyleSheet.create({
   },
   reconcileText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
   },
   reconcileTimer: {
@@ -434,12 +434,12 @@ const styles = StyleSheet.create({
   },
   reconcileCountdown: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   status: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     letterSpacing: -0.2,
   },
   divider: {
@@ -456,24 +456,24 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   rowValue: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     textAlign: 'right',
   },
   rowEmphasis: {
     fontFamily: fonts.bold,
     color: colors.primaryInk,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
   },
   sectionTitle: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     letterSpacing: -0.2,
     marginBottom: spacing.xxs,
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   bullet: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   reasonBox: {
@@ -506,8 +506,8 @@ const styles = StyleSheet.create({
   },
   reasonText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
   },
   footer: {

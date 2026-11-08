@@ -12,9 +12,10 @@ import {
 } from '@/components/ui';
 import { registerDraft } from '@/features/auth/registerDraft';
 import { useAppRouter } from '@/hooks/useAppRouter';
+import { toCalendarDate } from '@/lib/format';
 import { PROVINCE_OPTIONS } from '@/lib/provinces';
 import { messages } from '@/lib/validators';
-import { colors, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 export default function CompleteRegisterScreen() {
   const router = useAppRouter();
@@ -67,7 +68,7 @@ export default function CompleteRegisterScreen() {
         confirmPassword: draft.confirmPassword,
         name: name.trim(),
         city: city!,
-        dateOfBirth: birthday!.toISOString(),
+        dateOfBirth: toCalendarDate(birthday!),
         gender,
         confirmEmail: draft.confirmEmail,
       });
@@ -185,8 +186,8 @@ export default function CompleteRegisterScreen() {
 const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.textSecondary,
     letterSpacing: 0.3,
     marginBottom: spacing.xxs,
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
   },
   genderLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   genderLabelActive: {
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   loginLink: {
     textAlign: 'center',
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
     marginTop: spacing.xs,
   },

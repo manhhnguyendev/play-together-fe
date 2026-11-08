@@ -7,7 +7,9 @@ import {
   formatVnd,
   isEmptyDate,
   parseAmount,
+  parseCalendarDate,
   secondsBetween,
+  toCalendarDate,
 } from '@/lib/format';
 
 describe('formatVnd', () => {
@@ -70,5 +72,37 @@ describe('dates', () => {
     expect(secondsBetween('2026-11-02T14:00:00Z', '2026-11-02T14:01:30Z')).toBe(90);
     expect(secondsBetween('2026-11-02T14:00:00Z', 'not a date')).toBe(0);
     expect(addHours('2026-11-02T14:00:00.000Z', 6)).toBe('2026-11-02T20:00:00.000Z');
+  });
+});
+
+describe('calendar dates', () => {
+  it('writes the day the picker showed, not the UTC day it maps to', () => {
+    expect(toCalendarDate(new Date(2000, 0, 1))).toBe('2000-01-01');
+    expect(toCalendarDate(new Date(2026, 10, 2))).toBe('2026-11-02');
+    expect(toCalendarDate(new Date(1999, 8, 9))).toBe('1999-09-09');
+  });
+
+  it('round-trips a stored birthday back to the same calendar day', () => {
+    for (const value of ['1999-12-31', '2000-01-01', '2026-11-02', '1970-02-28']) {
+      const parsed = parseCalendarDate(value);
+      expect(parsed).not.toBeNull();
+      expect(toCalendarDate(parsed!)).toBe(value);
+    }
+  });
+
+  it('parses a stored birthday as local midnight', () => {
+    const parsed = parseCalendarDate('1999-12-31')!;
+    expect(parsed.getFullYear()).toBe(1999);
+    expect(parsed.getMonth()).toBe(11);
+    expect(parsed.getDate()).toBe(31);
+  });
+
+  it('still reads full timestamps and rejects anything unparseable', () => {
+    expect(toCalendarDate(parseCalendarDate('2026-11-02T14:30:00Z')!)).toBe(
+      toCalendarDate(new Date('2026-11-02T14:30:00Z')),
+    );
+    expect(parseCalendarDate(null)).toBeNull();
+    expect(parseCalendarDate('')).toBeNull();
+    expect(parseCalendarDate('chưa rõ')).toBeNull();
   });
 });

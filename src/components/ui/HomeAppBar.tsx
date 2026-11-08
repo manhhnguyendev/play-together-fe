@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 import { usePressAnimation } from '@/hooks/usePressAnimation';
 import { useResponsive } from '@/hooks/useResponsive';
 
@@ -79,8 +79,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
   },
 });

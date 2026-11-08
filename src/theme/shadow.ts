@@ -14,10 +14,10 @@ const ios = (
 });
 
 export const shadow = {
-  /** Hairline lift for cards sitting on the app canvas. */
+  /** Hairline lift for cards sitting on the app canvas; the border does the separating. */
   card: Platform.select<ViewStyle>({
-    ios: ios('#1B1B2F', 6, 0.06, 16),
-    android: { elevation: 2 },
+    ios: ios('#1B1B2F', 4, 0.04, 12),
+    android: { elevation: 1 },
     default: {},
   }) as ViewStyle,
 

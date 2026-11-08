@@ -13,7 +13,7 @@ import {
   formatVnd,
   isEmptyDate,
 } from '@/lib/format';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 interface OrderHistoryCardProps {
   order: OrderModel;
@@ -109,17 +109,17 @@ const styles = StyleSheet.create({
   nameBlock: { flex: 1, gap: 4 },
   name: {
     fontFamily: fonts.semibold,
-    fontSize: 17,
+    fontSize: type.title3.fontSize,
     color: colors.text,
   },
   date: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   amount: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
   bottomRow: {
@@ -130,11 +130,11 @@ const styles = StyleSheet.create({
   reorder: { flexDirection: 'row', alignItems: 'center' },
   reorderText: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   status: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
   },
 });

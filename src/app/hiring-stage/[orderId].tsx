@@ -22,7 +22,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatCountdown, formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function HiringStageScreen() {
   const router = useAppRouter();
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   countdownLabel: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: colors.primaryAction,
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   },
   endsText: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textSecondary,
   },
   footer: {

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, control, fonts, hitSlop, radius, shadow, spacing } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, shadow, spacing, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_ICON_SLOT,
@@ -193,8 +193,8 @@ export function SelectField({
 const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
     marginBottom: spacing.xxs + 2,
   },
@@ -224,8 +224,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     paddingTop: FLOAT_TEXT_TOP,
     paddingBottom: FLOAT_BOX_HEIGHT - FLOAT_TEXT_TOP - FLOAT_TEXT_LINE,
@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
     left: spacing.sm,
     right: spacing.md,
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     letterSpacing: 0.3,
     color: colors.primaryAction,
   },
@@ -252,15 +252,15 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
   },
   placeholder: { color: colors.textFaint },
   error: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.danger,
     marginTop: spacing.xxs,
   },
@@ -302,8 +302,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.bold,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: type.title3.fontSize,
+    lineHeight: type.title3.lineHeight,
     color: colors.text,
     letterSpacing: -0.2,
   },
@@ -330,8 +330,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
   },
   optionLabelActive: {

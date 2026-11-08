@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -13,7 +13,9 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { imageService } from '@/api/services/content';
+import { uploadImage } from '@/api/services/uploads';
 import { userService } from '@/api/services/users';
 import type { ImageModel } from '@/api/types';
 import {
@@ -27,24 +29,22 @@ import {
   TextField,
   useToast,
 } from '@/components/ui';
-import { pickAvatar, pickGalleryImages } from '@/features/profile/pickImages';
+import { pickAvatar, pickGalleryImages, type PickedImage } from '@/features/profile/pickImages';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { PROVINCES } from '@/lib/provinces';
 import { queryKeys } from '@/lib/queryKeys';
+import { toCalendarDate, parseCalendarDate } from '@/lib/format';
 import { messages } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, radius, spacing, touchTarget } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 const CITY_OPTIONS = PROVINCES.map((province) => ({
   label: province,
   value: province,
 }));
 
-const parseBirthday = (value?: string) => {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? date : new Date(2000, 0, 1);
-};
+const parseBirthday = (value?: string) => parseCalendarDate(value) ?? new Date(2000, 0, 1);
 
 export default function UserProfileScreen() {
   const router = useAppRouter();
@@ -62,10 +62,26 @@ export default function UserProfileScreen() {
   const [dateOfBirth, setDateOfBirth] = useState(parseBirthday(user?.dateOfBirth));
   const [description, setDescription] = useState(user?.description ?? '');
   const [avatar, setAvatar] = useState(user?.avatar ?? '');
+  const [avatarDraft, setAvatarDraft] = useState<PickedImage | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [addingImages, setAddingImages] = useState(false);
   const [preview, setPreview] = useState<ImageModel | null>(null);
+
+  // On a cold start the store hydrates after this screen mounts, so the initial useState calls all
+  // see `user === null`. Without this the form would render blank fields for a profile that exists.
+  const hydratedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || hydratedFor.current === user.id) return;
+    hydratedFor.current = user.id;
+    setName(user.name ?? '');
+    setCity(user.city ?? '');
+    setGender(user.gender ?? true);
+    setDateOfBirth(parseBirthday(user.dateOfBirth));
+    setDescription(user.description ?? '');
+    setAvatar(user.avatar ?? '');
+    setAvatarDraft(null);
+  }, [user]);
 
   const imagesQuery = useQuery({
     queryKey: queryKeys.userImages(userId),
@@ -80,12 +96,17 @@ export default function UserProfileScreen() {
   const tile = cardWidth(spacing.sm);
   const previewHeight = Math.round(Math.min(width * 0.55, 420));
 
+  // The API already answers in Vietnamese for every code it can produce; only an unexpected failure
+  // should fall back to the screen's own wording.
+  const messageOf = (error: unknown, fallback: string) =>
+    error instanceof ApiError ? error.message : fallback;
+
   const chooseAvatar = async () => {
     try {
       const picked = await pickAvatar();
-      if (picked) setAvatar(picked.imageLink);
-    } catch {
-      toast.show('Không thể chọn ảnh', 'error');
+      if (picked) setAvatarDraft(picked);
+    } catch (error) {
+      toast.show(messageOf(error, 'Không thể chọn ảnh'), 'error');
     }
   };
 
@@ -95,15 +116,17 @@ export default function UserProfileScreen() {
       const picked = await pickGalleryImages();
       if (picked.length === 0) return;
       setAddingImages(true);
-      await imageService.addMulti(
-        picked.map((image) => ({ userId, imageLink: image.imageLink })),
-      );
+      const urls: string[] = [];
+      for (const image of picked) {
+        urls.push(await uploadImage(image));
+      }
+      await imageService.addMulti(urls.map((imageLink) => ({ userId, imageLink })));
       await queryClient.invalidateQueries({
         queryKey: queryKeys.userImages(userId),
       });
       toast.show('Thêm thành công!', 'success');
-    } catch {
-      toast.show('Thêm ảnh thất bại', 'error');
+    } catch (error) {
+      toast.show(messageOf(error, 'Thêm ảnh thất bại'), 'error');
     } finally {
       setAddingImages(false);
     }
@@ -117,8 +140,8 @@ export default function UserProfileScreen() {
         queryKey: queryKeys.userImages(userId),
       });
       toast.show('Xoá thành công!', 'success');
-    } catch {
-      toast.show('Xoá thất bại!', 'error');
+    } catch (error) {
+      toast.show(messageOf(error, 'Xoá thất bại!'), 'error');
     }
   };
 
@@ -133,19 +156,22 @@ export default function UserProfileScreen() {
 
     setSaving(true);
     try {
+      // `avatar` is the display URL (already joined onto the API origin), so resending it would
+      // store an absolute localhost/CDN link. With no new pick the field is simply omitted.
+      const avatarUrl = avatarDraft ? await uploadImage(avatarDraft) : '';
       await userService.updateProfile({
         name: trimmedName,
-        dateOfBirth: dateOfBirth.toISOString(),
+        dateOfBirth: toCalendarDate(dateOfBirth),
         city,
         gender,
-        avatar,
+        avatar: avatarUrl,
         description,
       });
       await refreshUser();
       toast.show('Cập nhật thông tin thành công', 'success');
       router.back();
-    } catch {
-      toast.show('Cập nhật thất bại', 'error');
+    } catch (error) {
+      toast.show(messageOf(error, 'Cập nhật thất bại'), 'error');
     } finally {
       setSaving(false);
     }
@@ -167,7 +193,7 @@ export default function UserProfileScreen() {
         >
           <View style={[styles.column, contentStyle]}>
             <View style={styles.avatarWrap}>
-              <Avatar uri={avatar || null} name={name} size={124} />
+              <Avatar uri={avatarDraft?.uri ?? avatar ?? null} name={name} size={124} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Chọn ảnh đại diện"
@@ -421,7 +447,7 @@ const styles = StyleSheet.create({
   },
   imageEmpty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   imagesError: {
@@ -437,8 +463,8 @@ const styles = StyleSheet.create({
   // Matches the lifted label inside the floating fields above it.
   fieldLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     letterSpacing: 0.3,
     color: colors.textSecondary,
   },

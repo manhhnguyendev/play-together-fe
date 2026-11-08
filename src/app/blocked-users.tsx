@@ -14,7 +14,7 @@ import {
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 export default function BlockedUsersScreen() {
   const toast = useToast();
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   unblockText: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
   pressed: { opacity: 0.65 },

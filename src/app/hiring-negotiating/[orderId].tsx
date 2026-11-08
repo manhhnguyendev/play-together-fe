@@ -30,7 +30,7 @@ import {
   formatDateTime,
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function HiringNegotiatingScreen() {
   const router = useAppRouter();
@@ -199,8 +199,8 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     textAlign: 'center',
   },
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   },
   countdownLabel: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   footer: {

@@ -5,7 +5,7 @@ import type { GetAllUserModel } from '@/api/types';
 import { playerStatusColor } from '@/features/discovery/status';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { formatNumber, initialsOf } from '@/lib/format';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface PlayerCardProps {
   player: GetAllUserModel;
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   fallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   fallbackText: {
     fontFamily: fonts.bold,
-    fontSize: 30,
+    fontSize: type.display.fontSize,
     color: colors.primaryInk,
   },
   nameRow: {
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -101,17 +101,17 @@ const styles = StyleSheet.create({
   },
   price: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   separator: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textFaint,
   },
   rating: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
 });

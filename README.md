@@ -29,9 +29,11 @@ The API must be running (see `play-together-be`). Seeded accounts:
 
 Every module the screens import today is bundled in **Expo Go**, so the demo needs no development
 build — the one exception is Google sign-in on a phone or tablet, which Expo Go cannot complete at
-all (see `docs/google-signin.md`, and the note under Configuration below). After adding a library
-with native code, build one with `npx expo run:ios|android` or `eas build --profile development`;
-`eas.json` already carries the four profiles.
+all (see `docs/google-signin.md`, and the note under Configuration below). For that one flow, build
+an installable APK with `eas build --profile preview --platform android`. `eas.json` also carries
+`development` and `development-device`, but those set `developmentClient: true` and therefore need
+`expo-dev-client`, which is deliberately not installed — installing it would make `npx expo start`
+target a dev build instead of Expo Go for every other screen.
 
 Web works too: `npm run web` serves the app on port 8081 with `localStorage` standing in for
 SecureStore.
@@ -52,9 +54,11 @@ npm run api:generate  # regenerate src/api/generated from the API OpenAPI docume
 
 ## Tests
 
-Seven suites over the pure layers only: the responsive grid arithmetic, the VND and number/date
+Nine suites over the pure layers only: the responsive grid arithmetic, the VND and number/date
 conversions, the wire-to-legacy mappers for order, account and balance, the validators, the discovery
-`?source=` table, the trend chart's bar math, and the Google OAuth failure messages. They run
+`?source=` table, the trend chart's bar math, the Google OAuth failure messages, the installed-app
+redirect/scheme derivation (which is what keeps `app.config.ts` and `src/` agreeing on one string), and
+the native-intent rule that keeps expo-router from rendering the OAuth callback as a route. They run
 on Node, so no screen import happens — that is deliberate, not an oversight: jest cannot import
 any component of this app today because `expo-asset` resolves only under `node_modules/expo`,
 which Metro understands and Node's standard resolver does not. Anything device-only (keyboard
@@ -70,6 +74,12 @@ tracked template.
 On a physical device `localhost` points at the phone, not your machine — use your machine's LAN IP
 (`EXPO_PUBLIC_API_URL=http://192.168.x.x:3000/api/v2`) and make sure the API is listening on it.
 
+A standalone Android build then needs one more thing that Expo Go gives you for free: Android 9+ refuses
+plain HTTP unless the app opts in, and SDK 58 has no `app.json` key for it, so
+`plugins/withAndroidCleartext.js` writes `android:usesCleartextTraffic="true"` into the generated
+manifest. Without that opt-in every API call fails before the network is touched, on a build that
+otherwise signs in fine. Delete the plugin once the API is served over HTTPS.
+
 Google sign-in is optional and configured per platform. In the browser: `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
 plus the same value as `GOOGLE_CLIENT_ID` on the API. On a phone or tablet build: also an OAuth client
 of type Android (`EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, package `com.playtogether.app` + the build's
@@ -84,6 +94,18 @@ app, the toast names the reason (wrong client type, expired grant, cancelled con
 bare "đăng nhập thất bại" — errors Google keeps inside its own popup page still look like nothing
 happened.
 
+The Android client already exists in the Google project: client ID
+`606945851708-cj8l2b67qie9ougprndr7vn1k9uof7k1.apps.googleusercontent.com`, SHA-1
+`4D:86:07:82:4F:65:21:E3:CF:E7:13:51:D4:55:02:E9:49:DF:9C:10` (the project's default EAS keystore —
+`eas build` reports `Using Keystore from configuration: Build Credentials A6ccPXjA8H (default)`, so
+profiles do not rotate it). Neither value is a secret — an installed-app client
+has no secret — but note that `.env` is gitignored and therefore **not uploaded to the EAS builder**,
+so a cloud build reads these from EAS Variables instead: `eas env:set --name … --environment preview`,
+with `"environment": "preview"` on the profile in `eas.json`. The Android ID is deliberately *not* in
+the local `.env` (Expo Go cannot finish the flow anyway), which has one consequence worth remembering:
+`app.config.ts` only registers the `com.googleusercontent.apps.<id>` return scheme when that variable
+is set, so a local `expo prebuild` without it generates a native project that Google cannot return to.
+
 ## API layer
 
 The app was written against the original v1 API, so `src/api` is an anti-corruption layer that
@@ -96,6 +118,8 @@ keeps the legacy view models while every request goes to v2:
 | `src/api/v2/types.ts` | Wire types for the v2 responses |
 | `src/api/v2/mappers.ts` | `toLegacy*` mappers from v2 wire types to the app's existing models |
 | `src/api/services/` | `auth`, `users`, `catalog`, `orders`, `content` — screens call these, never axios directly |
+| `src/api/services/uploads.ts` | `POST /uploads` multipart helper (native part on device, blob read on web) |
+| `src/lib/assets.ts` | `resolveAssetUrl()` — joins a stored `/uploads/...` path onto the API origin |
 | `src/api/generated/` | Orval output (`npm run api:generate`), kept for the next migration step; no screen imports it yet |
 
 Auth state lives in `src/store/auth.ts` (Zustand). Tokens are persisted through
@@ -131,6 +155,14 @@ src/app/
 
 ## Notes
 
+- Giao diện tuân theo brand contract ở [`DESIGN.md`](../DESIGN.md) gốc repo: màu, thang chữ, khoảng
+  cách, bo góc, độ nổi và chuyển động đều lấy từ `src/theme`; màn hình không viết `fontSize` số trần.
+
+- Picking a picture in "Thông tin tài khoản" (avatar) or "Thêm ảnh" (gallery) uploads the real file
+  with `POST /uploads` and stores the returned root-relative path; the base64/blob URI is only ever
+  used for the on-screen preview, never sent to the API. Rendering goes through `resolveAssetUrl()`,
+  because the path is relative to the API host, not to the app host. When the backend swaps its
+  storage driver for a third-party provider, only that helper and `uploads.ts` need to change here.
 - Pages still consume the legacy models re-exported by `src/api/types.ts`; the v2 shapes appear only
   in `src/api/v2` and the services. New screens can use the generated Orval client directly.
 - `ios/` and `android/` are produced by Expo CNG and are git-ignored — configure native behaviour in

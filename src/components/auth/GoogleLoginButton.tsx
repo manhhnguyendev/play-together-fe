@@ -9,7 +9,7 @@ import { useContinueAfterSignIn } from '@/features/auth/useContinueAfterSignIn';
 import { googleFailureMessage } from '@/features/auth/googleFailureMessage';
 import { googleInstalledRedirectUri } from '@/features/auth/googleNativeRedirect';
 import { useAuthStore } from '@/store/auth';
-import { colors, control, fonts, radius, shadow, spacing } from '@/theme';
+import { colors, control, fonts, radius, shadow, spacing, type } from '@/theme';
 
 /**
  * Which Google OAuth client to ask for, per platform.
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     letterSpacing: 0.2,
     color: colors.text,
   },

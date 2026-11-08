@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 interface RatingStarsProps {
   value: number;
@@ -55,8 +55,8 @@ const styles = StyleSheet.create({
   value: {
     marginLeft: spacing.xs,
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
 });

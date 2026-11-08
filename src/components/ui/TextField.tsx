@@ -20,7 +20,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, control, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_BAND_STYLE,
@@ -300,8 +300,8 @@ export function TextField({
 const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
     marginBottom: spacing.xxs + 2,
   },
@@ -309,6 +309,8 @@ const styles = StyleSheet.create({
     minHeight: control.inputHeight,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
@@ -324,8 +326,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     paddingVertical: 12,
   },
@@ -359,8 +361,8 @@ const styles = StyleSheet.create({
   floatingInput: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     // Zero rather than unset: the native field's own default inset is another
     // number the platforms disagree about, and this edge has to land exactly on
@@ -374,8 +376,8 @@ const styles = StyleSheet.create({
     top: FLOAT_TEXT_TOP,
     right: spacing.sm,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.textMuted,
   },
   /**
@@ -401,8 +403,8 @@ const styles = StyleSheet.create({
   floatingMultilineInput: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     paddingTop: 28,
     minHeight: 76,
@@ -414,8 +416,8 @@ const styles = StyleSheet.create({
     left: spacing.sm,
     right: spacing.md,
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     letterSpacing: 0.3,
     color: colors.textSecondary,
   },
@@ -428,14 +430,14 @@ const styles = StyleSheet.create({
   error: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.danger,
   },
   hint: {
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textFaint,
     marginTop: spacing.xxs,
   },

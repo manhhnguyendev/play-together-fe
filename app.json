@@ -29,7 +29,8 @@
         {
           "photosPermission": "Ứng dụng cần truy cập thư viện ảnh để cập nhật ảnh đại diện."
         }
-      ]
+      ],
+      "./plugins/withAndroidCleartext.js"
     ],
     "ios": {
       "supportsTablet": true,
@@ -49,6 +50,17 @@
       "bundler": "metro",
       "output": "static",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "77ac7ef9-d6f2-4cdd-b79f-695343b33f7a"
+      }
+    },
+    "owner": "manhnguyendev"
   }
 }

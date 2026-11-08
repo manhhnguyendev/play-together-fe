@@ -15,7 +15,7 @@ import type { GamesModel } from '@/api/types';
 import { AppBar, ErrorView, LoadingView, useToast } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 interface ToggleVariables {
   game: GamesModel;
@@ -183,18 +183,18 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2 },
   name: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   otherName: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   pressed: { opacity: 0.7 },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
     padding: spacing.lg,
   },

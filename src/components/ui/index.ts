@@ -13,5 +13,6 @@ export { ScreenHeader } from './ScreenHeader';
 export { SelectField } from './SelectField';
 export { Skeleton } from './Skeleton';
 export { ErrorView, LoadingView } from './StateViews';
+export { Surface } from './Surface';
 export { TextField, type TextFieldHandle } from './TextField';
 export { useToast } from './Toast';

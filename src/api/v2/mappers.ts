@@ -52,6 +52,7 @@ import type {
   UserSummary,
   WalletSummary,
 } from './types';
+import { resolveAssetUrl } from '@/lib/assets';
 
 export const ZERO_DATE = '0001-01-01T00:00:00.000Z';
 
@@ -167,7 +168,7 @@ export const toWireOrderStatus = (status?: string | null): OrderStatus | undefin
 
 export const toLegacyUserSummary = (user: UserSummary): GetAllUserModel => ({
   id: user.id,
-  avatar: user.avatarUrl ?? '',
+  avatar: resolveAssetUrl(user.avatarUrl),
   name: user.name,
   isPlayer: user.isPlayer,
   rate: user.rating,
@@ -181,7 +182,7 @@ export const toLegacyOrderUser = (user: UserSummary): OrderUserModel => ({
   id: user.id,
   name: user.name,
   email: user.email ?? '',
-  avatar: user.avatarUrl ?? '',
+  avatar: resolveAssetUrl(user.avatarUrl),
   isActive: user.isActive,
   isPlayer: user.isPlayer,
   status: toLegacyUserStatus(user.status),
@@ -200,7 +201,7 @@ export const toLegacyUserProfile = (
   wallet?: WalletSummary,
 ): UserModel => ({
   id: profile.id,
-  avatar: profile.avatarUrl ?? '',
+  avatar: resolveAssetUrl(profile.avatarUrl),
   name: profile.name,
   isPlayer: profile.isPlayer,
   dateOfBirth: profile.dateOfBirth ?? '',
@@ -209,7 +210,7 @@ export const toLegacyUserProfile = (
   email: profile.email ?? '',
   images: profile.images.map<ImageModel>((image) => ({
     id: image.id,
-    imageLink: image.url,
+    imageLink: resolveAssetUrl(image.url),
   })),
   description: profile.bio ?? '',
   userBalance: wallet
@@ -233,7 +234,7 @@ export const toLegacyUserProfile = (
 
 export const toLegacyPlayer = (profile: UserProfile): PlayerModel => ({
   id: profile.id,
-  avatar: profile.avatarUrl ?? '',
+  avatar: resolveAssetUrl(profile.avatarUrl),
   name: profile.name,
   isPlayer: profile.isPlayer,
   dateOfBirth: profile.dateOfBirth ?? '',
@@ -242,7 +243,7 @@ export const toLegacyPlayer = (profile: UserProfile): PlayerModel => ({
   email: profile.email ?? '',
   images: profile.images.map<ImageModel>((image) => ({
     id: image.id,
-    imageLink: image.url,
+    imageLink: resolveAssetUrl(image.url),
   })),
   description: profile.bio ?? '',
   rate: profile.rating,
@@ -297,7 +298,7 @@ export const toLegacyHobby = (
   user: {
     id: owner.id,
     name: owner.name,
-    avatar: owner.avatarUrl ?? '',
+    avatar: resolveAssetUrl(owner.avatarUrl),
   },
   game: {
     name: hobby.name,
@@ -364,7 +365,7 @@ export const toLegacyRating = (rating: RatingView): RatingModel => ({
     ? {
         id: rating.rater.id,
         name: rating.rater.name,
-        avatar: rating.rater.avatarUrl ?? '',
+        avatar: resolveAssetUrl(rating.rater.avatarUrl),
       }
     : null,
   rate: rating.rate,
@@ -381,7 +382,7 @@ export const toLegacyReportOrder = (report: ReportView): ReportOrderModel => ({
 export const toLegacyCharity = (charity: CharityView): CharityModel => ({
   id: charity.id,
   organizationName: charity.organizationName,
-  avatar: charity.avatarUrl ?? '',
+  avatar: resolveAssetUrl(charity.avatarUrl),
   information: charity.information ?? '',
   address: charity.address ?? '',
   email: charity.email ?? '',

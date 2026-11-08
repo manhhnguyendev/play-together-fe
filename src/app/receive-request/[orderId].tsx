@@ -32,7 +32,7 @@ import {
   isEmptyDate,
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 /**
  * Accepting an instant hire starts the session; accepting a booking only holds
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   },
   countdownLabel: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
     color: colors.primaryAction,
@@ -291,18 +291,18 @@ const styles = StyleSheet.create({
   requesterInfo: { flex: 1, minWidth: 0, gap: 2 },
   requesterName: {
     fontFamily: fonts.bold,
-    fontSize: 17,
+    fontSize: type.title3.fontSize,
     letterSpacing: -0.2,
     color: colors.text,
   },
   requesterHint: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   offerPrice: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.primaryInk,
     marginLeft: spacing.xs,
   },
@@ -320,13 +320,13 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   infoValue: {
     flex: 1,
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     textAlign: 'right',
   },
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   bullet: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   messageBox: {
@@ -359,8 +359,8 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
   },
   footer: {

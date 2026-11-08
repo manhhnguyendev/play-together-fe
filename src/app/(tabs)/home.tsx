@@ -20,7 +20,7 @@ import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 type LoadableList = { isError: boolean; data?: GetAllUserModel[] };
 
@@ -188,6 +188,8 @@ export default function HomeScreen() {
               icon="people-outline"
               title="Chưa có người chơi nào"
               description="Hãy quay lại sau hoặc thử tìm kiếm người chơi theo tựa game bạn thích."
+              actionLabel="Tìm người chơi"
+              onAction={() => router.push('/search')}
             />
           ) : null}
         </View>
@@ -209,20 +211,20 @@ const styles = StyleSheet.create({
   },
   hello: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   name: {
     fontFamily: fonts.bold,
-    fontSize: 24,
-    lineHeight: 31,
+    fontSize: type.title1.fontSize,
+    lineHeight: type.title1.lineHeight,
     color: colors.text,
     marginTop: 2,
   },
   heroText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Button, TextField } from '@/components/ui';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface CancelOrderDialogProps {
   visible: boolean;
@@ -105,13 +105,15 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.lg,
     gap: spacing.md,
   },
   title: {
     fontFamily: fonts.semibold,
-    fontSize: 17,
+    fontSize: type.title3.fontSize,
     color: colors.text,
   },
   actions: {

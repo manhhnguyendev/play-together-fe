@@ -1,17 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
+import { Button } from './Button';
 
 interface EmptyStateProps {
   icon?: keyof typeof Ionicons.glyphMap;
   title: string;
   description?: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 export function EmptyState({
   icon = 'sparkles-outline',
   title,
   description,
+  actionLabel,
+  onAction,
 }: EmptyStateProps) {
   return (
     <View style={styles.container} accessibilityRole="summary">
@@ -20,6 +25,17 @@ export function EmptyState({
       </View>
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
+      {actionLabel && onAction ? (
+        <View style={styles.action}>
+          <Button
+            label={actionLabel}
+            onPress={onAction}
+            variant="secondary"
+            size="sm"
+            fullWidth={false}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -44,18 +60,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fonts.semibold,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: type.title3.fontSize,
+    lineHeight: type.title3.lineHeight,
     color: colors.text,
     textAlign: 'center',
   },
   description: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: spacing.xxs + 2,
     maxWidth: 320,
   },
+  action: { marginTop: spacing.md },
 });

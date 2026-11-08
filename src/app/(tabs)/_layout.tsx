@@ -35,7 +35,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primaryAction,
-        tabBarInactiveTintColor: colors.textFaint,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarHideOnKeyboard: true,
         tabBarLabelStyle: styles.label,
         tabBarStyle: {
@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
     shadowColor: colors.black,
   },
   iconPill: {
-    minWidth: 44,
-    height: 26,
+    minWidth: 48,
+    height: 30,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -116,13 +116,15 @@ const styles = StyleSheet.create({
   iconPillActive: { backgroundColor: colors.primaryFaint },
   label: {
     fontFamily: fonts.medium,
-    fontSize: type.caption.fontSize,
-    letterSpacing: 0.1,
+    // Five tabs at 375 dp leave ~70 dp each; caption (12) truncates "Quyên góp", so the bar
+    // stays on the 11 px step while everything else in the app moved up the scale.
+    fontSize: type.overline.fontSize,
+    letterSpacing: 0,
   },
   badge: {
     fontFamily: fonts.semibold,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     minHeight: 16,
     minWidth: 16,
     backgroundColor: colors.dangerFill,

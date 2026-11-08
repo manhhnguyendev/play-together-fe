@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { colors, control, fonts, radius, spacing } from '@/theme';
+import { colors, control, fonts, radius, spacing, type } from '@/theme';
 import { usePressAnimation } from '@/hooks/usePressAnimation';
 
 interface AppBarProps {
@@ -30,7 +30,7 @@ export function AppBar({
       accessibilityRole="header"
       style={[
         styles.container,
-        { backgroundColor: transparent ? 'transparent' : colors.surface },
+        { backgroundColor: transparent ? 'transparent' : colors.background },
       ]}
     >
       {showBack ? (
@@ -74,8 +74,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   iconCircle: {
@@ -90,15 +88,15 @@ const styles = StyleSheet.create({
   titleWrap: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.xxs },
   title: {
     fontFamily: fonts.semibold,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: type.title3.fontSize,
+    lineHeight: type.title3.lineHeight,
     color: colors.text,
     letterSpacing: -0.2,
   },
   subtitle: {
     fontFamily: fonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.textMuted,
     marginTop: 1,
   },

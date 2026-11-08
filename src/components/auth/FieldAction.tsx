@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colors, fonts, hitSlop, spacing } from '@/theme';
+import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 
 interface FieldActionProps {
   label: string;
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     letterSpacing: 0.2,
   },
   pressed: { opacity: 0.55 },

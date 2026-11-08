@@ -21,7 +21,7 @@ import {
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function HistoryDetailScreen() {
   const params = useLocalSearchParams<{ orderId?: string }>();
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   statusDot: { width: 9, height: 9, borderRadius: radius.pill },
   status: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     letterSpacing: -0.2,
   },
   divider: {
@@ -272,20 +272,20 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   rowValue: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     textAlign: 'right',
   },
   rowEmphasis: { fontFamily: fonts.bold, color: colors.primaryInk },
   sectionTitle: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     letterSpacing: -0.2,
     marginBottom: spacing.xxs,
@@ -305,13 +305,13 @@ const styles = StyleSheet.create({
   bullet: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   reasonText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
   ratingRow: {
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   },
   ratingNumber: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   commentBox: {
@@ -340,8 +340,8 @@ const styles = StyleSheet.create({
   },
   commentText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
   },
   timelineRow: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
@@ -356,18 +356,18 @@ const styles = StyleSheet.create({
   timelineBody: { flex: 1, paddingBottom: spacing.md, gap: 2 },
   timelineTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   timelineTime: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   timelineReason: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
 });

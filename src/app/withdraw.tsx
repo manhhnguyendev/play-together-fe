@@ -25,7 +25,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatNumber, parseAmount } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 const MIN_WITHDRAW = 10000;
 const MAX_WITHDRAW = 50000000;
@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
   },
   balanceNotice: {
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.danger,
   },
   methodLabel: { color: colors.textMuted },

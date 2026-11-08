@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, control, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_ICON_SLOT,
@@ -264,8 +264,8 @@ export function DatePickerField({
 const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
     marginBottom: spacing.xxs + 2,
     letterSpacing: 0.2,
@@ -304,8 +304,8 @@ const styles = StyleSheet.create({
     left: spacing.sm,
     right: spacing.md,
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     letterSpacing: 0.3,
     color: colors.primaryAction,
   },
@@ -314,8 +314,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
     paddingTop: FLOAT_TEXT_TOP,
     paddingBottom: FLOAT_BOX_HEIGHT - FLOAT_TEXT_TOP - FLOAT_TEXT_LINE,
@@ -327,15 +327,15 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
   },
   placeholder: { color: colors.textFaint },
   error: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.danger,
     marginTop: spacing.xxs,
   },
@@ -365,17 +365,17 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
   cancel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   done: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   columns: {
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: spacing.xs,
     fontFamily: fonts.medium,
-    fontSize: 11,
+    fontSize: type.overline.fontSize,
     color: colors.textFaint,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   cellActive: { backgroundColor: colors.primarySoft },
   cellText: {
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   cellTextActive: {

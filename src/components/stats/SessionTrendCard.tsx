@@ -17,7 +17,7 @@ import {
 } from '@/components/stats/trendMath';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 /**
  * Finished sessions over time. One window answers with two series — what I played
@@ -164,8 +164,8 @@ const styles = StyleSheet.create({
   peakLabel: {
     color: colors.textSecondary,
     fontFamily: fonts.medium,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     textAlign: 'center',
   },
   peakSpacer: { height: 13 },

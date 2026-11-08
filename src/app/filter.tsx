@@ -23,7 +23,7 @@ import { useAppRouter } from '@/hooks/useAppRouter';
 import { formatNumber, parseAmount } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, control, fonts, radius, spacing, touchTarget } from '@/theme';
+import { colors, control, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 const SORT_OPTIONS = [
   { value: 1, label: 'Sở thích', icon: 'heart' },
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     marginTop: spacing.xs,
   },
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   },
   radioLabel: {
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   radioLabelActive: { fontFamily: fonts.semibold, color: colors.primaryAction },
@@ -451,7 +451,7 @@ const styles = StyleSheet.create({
   },
   letterText: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   letterTextActive: {
@@ -479,30 +479,30 @@ const styles = StyleSheet.create({
   },
   priceLabel: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   priceInput: {
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     paddingVertical: 0,
   },
   priceUnit: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   priceDash: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textFaint,
   },
   priceHint: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
     marginTop: spacing.xs,
   },
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
   },
   presetText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.primaryInk,
   },
   gamesGrid: {
@@ -534,8 +534,8 @@ const styles = StyleSheet.create({
   gamesError: { gap: spacing.sm },
   gamesErrorText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
   },
   footer: {

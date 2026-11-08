@@ -6,9 +6,10 @@ import {
   StyleSheet,
   Text,
   type StyleProp,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, control, duration, easing, fonts, radius, shadow, spacing } from '@/theme';
+import { colors, control, duration, easing, fonts, radius, shadow, spacing, type } from '@/theme';
 import { usePressAnimation } from '@/hooks/usePressAnimation';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
@@ -54,10 +55,10 @@ const heights: Record<ButtonSize, number> = {
   lg: control.buttonLg,
 };
 
-const labelType: Record<ButtonSize, number> = {
-  sm: 14,
-  md: 15,
-  lg: 17,
+const labelType: Record<ButtonSize, TextStyle> = {
+  sm: type.bodySmall,
+  md: type.body,
+  lg: type.title3,
 };
 
 export function Button({
@@ -125,7 +126,8 @@ export function Button({
             <Text
               style={[
                 styles.label,
-                { color: labelColors[variant], fontSize: labelType[size] },
+                labelType[size],
+                { color: labelColors[variant] },
               ]}
               numberOfLines={1}
             >

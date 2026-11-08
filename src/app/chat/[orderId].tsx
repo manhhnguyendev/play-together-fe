@@ -28,7 +28,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { initialsOf } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, control, fonts, hitSlop, radius, spacing, touchTarget } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function ChatScreen() {
   const router = useAppRouter();
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   avatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   avatarFallbackText: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
   name: {
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   bubbleAvatarText: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
+    fontSize: type.overline.fontSize,
     color: colors.primaryInk,
   },
   bubble: {
@@ -366,8 +366,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     fontFamily: fonts.regular,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: type.body.fontSize,
+    lineHeight: type.body.lineHeight,
     color: colors.text,
   },
   sendButton: {

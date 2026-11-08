@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, hitSlop, spacing, touchTarget } from '@/theme';
+import { colors, fonts, hitSlop, spacing, touchTarget, type } from '@/theme';
 
 interface SectionHeaderProps {
   title: string;
@@ -46,8 +46,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   title: {
     fontFamily: fonts.bold,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: type.title3.fontSize,
+    lineHeight: type.title3.lineHeight,
     color: colors.text,
     letterSpacing: -0.2,
     flexShrink: 1,
@@ -61,8 +61,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   action: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.primaryAction,
   },
 });

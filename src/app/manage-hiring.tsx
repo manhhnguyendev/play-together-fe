@@ -31,7 +31,7 @@ import { formatMinuteOfDay, groupByDay, WEEK_DAYS } from '@/features/hours/time'
 import { formatNumber, parseAmount } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing, touchTarget } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 const MAX_HOUR_OPTIONS = [1, 2, 3, 4, 5];
 
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   statusDot: { width: 9, height: 9, borderRadius: radius.pill },
   status: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     letterSpacing: -0.2,
     textAlign: 'center',
     flexShrink: 1,
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   hourOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   rowTitle: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     flexShrink: 1,
   },
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   unit: {
     ...FLOAT_BAND_STYLE,
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.textSecondary,
   },
   updateBlock: { marginTop: spacing.sm, maxWidth: 320, alignSelf: 'center' },
@@ -439,14 +439,14 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
     paddingVertical: spacing.xs,
   },
   gameLine: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   dayRow: {
@@ -458,12 +458,12 @@ const styles = StyleSheet.create({
   dayLabel: {
     width: 62,
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   dayEmpty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textFaint,
   },
   hourChips: {
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   },
   hourText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.primaryInk,
   },
 });

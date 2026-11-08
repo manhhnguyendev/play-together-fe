@@ -1,20 +1,21 @@
 import * as ImagePicker from 'expo-image-picker';
 
+/**
+ * What the picker hands back. `uri` doubles as the on-screen preview while the upload is in flight;
+ * the file itself only reaches the server through `uploadImage`, never as an inline blob.
+ */
 export interface PickedImage {
   uri: string;
-  imageLink: string;
+  name?: string;
+  mimeType: string;
 }
 
-// Flutter uploaded to Firebase Storage; without that dependency we inline the
-// picked file as a data URI so the API still receives a usable image link.
-const toImageLink = (asset: ImagePicker.ImagePickerAsset) =>
-  asset.base64
-    ? `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}`
-    : asset.uri;
+type PickedAsset = { uri: string; name?: string; mimeType?: string };
 
-const toPickedImage = (asset: ImagePicker.ImagePickerAsset): PickedImage => ({
+const toPickedImage = (asset: PickedAsset): PickedImage => ({
   uri: asset.uri,
-  imageLink: toImageLink(asset),
+  ...(asset.name ? { name: asset.name } : {}),
+  mimeType: asset.mimeType ?? 'image/jpeg',
 });
 
 export async function pickAvatar(): Promise<PickedImage | null> {
@@ -22,8 +23,7 @@ export async function pickAvatar(): Promise<PickedImage | null> {
     mediaTypes: ['images'],
     allowsEditing: true,
     aspect: [1, 1],
-    quality: 0.4,
-    base64: true,
+    quality: 0.8,
   });
   if (result.canceled || !result.assets[0]) return null;
   return toPickedImage(result.assets[0]);
@@ -33,8 +33,7 @@ export async function pickGalleryImages(): Promise<PickedImage[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: true,
-    quality: 0.4,
-    base64: true,
+    quality: 0.8,
   });
   if (result.canceled) return [];
   return result.assets.map(toPickedImage);

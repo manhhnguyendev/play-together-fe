@@ -19,6 +19,31 @@ export const parseAmount = (value: string): number => {
 
 const pad = (value: number) => value.toString().padStart(2, '0');
 
+/**
+ * The API keeps `date_of_birth` in a DATE column, so the wire value is a bare calendar date.
+ * `toISOString()` would serialise the picker's local midnight as UTC and drop a day for every
+ * zone east of Greenwich — Vietnam included.
+ */
+export const toCalendarDate = (value: Date): string =>
+  `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+
+/**
+ * `new Date('1999-12-31')` is parsed as UTC midnight, which lands on the previous evening in
+ * zones west of Greenwich. A stored calendar date has no instant, so rebuild it in local time —
+ * but only when the string is a bare date; a timestamp keeps its instant.
+ */
+export const parseCalendarDate = (value?: string | null): Date | null => {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match) {
+    const [, year, month, day] = match;
+    const date = new Date(Number(year), Number(month) - 1, Number(day));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 export const formatDate = (value?: string | null): string => {
   if (!value) return '';
   const date = new Date(value);

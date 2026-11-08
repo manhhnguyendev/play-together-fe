@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { passwordRules } from '@/lib/validators';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 /** Live checklist for PASSWORD_REGEX, shown while the user types a new password. */
 export function PasswordRules({ value }: { value: string }) {
@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.textMuted,
   },
   labelDone: {

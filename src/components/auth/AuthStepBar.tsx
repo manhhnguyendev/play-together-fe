@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface AuthStepBarProps {
   steps: readonly string[];
@@ -101,15 +101,15 @@ const styles = StyleSheet.create({
   },
   dotText: {
     fontFamily: fonts.semibold,
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.textFaint,
   },
   dotTextActive: { color: colors.primaryAction },
   label: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textFaint,
   },
   labelActive: { color: colors.text, fontFamily: fonts.semibold },

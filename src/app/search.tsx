@@ -23,7 +23,7 @@ import type { DiscoveryFilters } from '@/features/discovery/filterStore';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, control, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 const INITIAL_PAGE_SIZE = 20;
 
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     paddingVertical: 0,
   },
@@ -333,12 +333,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
   clearFilter: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   listContent: { paddingTop: spacing.sm, paddingBottom: spacing.xxl },

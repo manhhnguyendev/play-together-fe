@@ -20,7 +20,7 @@ import {
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function CharityDetailScreen() {
   const router = useAppRouter();
@@ -152,16 +152,16 @@ const styles = StyleSheet.create({
   },
   contactLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     flexShrink: 0,
   },
   contactValue: {
     flexShrink: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
-    lineHeight: 21,
+    lineHeight: type.bodySmall.lineHeight,
   },
   footer: {
     paddingHorizontal: spacing.md,

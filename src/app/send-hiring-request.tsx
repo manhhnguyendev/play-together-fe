@@ -36,7 +36,7 @@ import { formatDateTime, formatNumber, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 export default function SendHiringRequestScreen() {
   const router = useAppRouter();
@@ -453,13 +453,13 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   infoValue: { flex: 1, alignItems: 'flex-end', minWidth: 0 },
   value: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   durationBlock: { gap: spacing.xs, paddingVertical: spacing.xxs },
@@ -473,13 +473,13 @@ const styles = StyleSheet.create({
   dayChip: { flexShrink: 0 },
   hint: {
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textSecondary,
   },
   total: {
     fontFamily: fonts.bold,
-    fontSize: 17,
+    fontSize: type.title3.fontSize,
     color: colors.primaryInk,
   },
   balanceRow: {
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   },
   balance: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
   depositButton: {
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
   gameList: { gap: 2, paddingTop: spacing.xxs },
   muted: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   messageBox: {
@@ -524,8 +524,8 @@ const styles = StyleSheet.create({
   messageInput: {
     minHeight: 108,
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
     padding: 0,
   },
@@ -545,12 +545,12 @@ const styles = StyleSheet.create({
   footerLabels: { minWidth: 0 },
   footerLabel: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   footerTotal: {
     fontFamily: fonts.bold,
-    fontSize: 19,
+    fontSize: type.title2.fontSize,
     color: colors.primaryInk,
   },
   footerButton: { width: 170, maxWidth: '52%', flexShrink: 0 },

@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost, buildQuery } from '../client';
 import { API_URL } from '../endpoints';
+import { resolveAssetUrl } from '@/lib/assets';
 import type {
   DepositModel,
   IsPlayerModel,
@@ -156,7 +157,7 @@ export const userService = {
     const profile = await apiGet<UserProfile>(`${API_URL.users}/${userId}`);
     return legacyArray(profile.images, (image) => ({
       id: image.id,
-      imageLink: image.url,
+      imageLink: resolveAssetUrl(image.url),
     }));
   },
 

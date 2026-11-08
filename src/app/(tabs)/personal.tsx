@@ -26,8 +26,7 @@ import {
   shadow,
   spacing,
   touchTarget,
-  violet,
-} from '@/theme';
+  violet, type } from '@/theme';
 
 const MENU_ITEMS = [
   { label: 'Lịch sử Giao dịch', href: '/transactions', icon: 'swap-horizontal-outline' },
@@ -320,14 +319,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     ...shadow.card,
   },
   heroInfo: { flex: 1, minWidth: 0, gap: 2 },
   name: {
     fontFamily: fonts.bold,
-    fontSize: 19,
-    lineHeight: 25,
+    fontSize: type.title2.fontSize,
+    lineHeight: type.title2.lineHeight,
     color: colors.text,
   },
   editLink: {
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
   },
   editText: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   wallet: {
@@ -351,7 +352,7 @@ const styles = StyleSheet.create({
   walletMain: { gap: 2 },
   walletLabel: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: violet[200],
   },
   balanceRow: {
@@ -363,8 +364,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.bold,
-    fontSize: 26,
-    lineHeight: 33,
+    fontSize: type.title1.fontSize,
+    lineHeight: type.title1.lineHeight,
     color: colors.textOnPrimary,
     letterSpacing: -0.4,
   },
@@ -386,12 +387,12 @@ const styles = StyleSheet.create({
   },
   activeBalance: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: violet[200],
   },
   availableText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: violet[200],
     marginTop: 4,
   },
@@ -410,8 +411,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: gold[300],
   },
   walletActions: {
@@ -427,6 +428,8 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   walletActionIcon: {
     width: 30,
@@ -438,11 +441,13 @@ const styles = StyleSheet.create({
   },
   walletActionLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   menu: {
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     overflow: 'hidden',
     ...shadow.card,
@@ -466,7 +471,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   menuDivider: {
@@ -481,13 +486,15 @@ const styles = StyleSheet.create({
     minHeight: touchTarget + 4,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     ...shadow.card,
   },
   signOutLabel: {
     flex: 1,
     fontFamily: fonts.semibold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.danger,
   },
 });

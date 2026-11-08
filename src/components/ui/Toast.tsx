@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, control, duration, easing, fonts, radius, shadow, spacing } from '@/theme';
+import { colors, control, duration, easing, fonts, radius, shadow, spacing, type } from '@/theme';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -123,8 +123,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.inverseText,
   },
 });

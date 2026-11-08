@@ -20,7 +20,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 /**
  * The player's half of the home tab. A Player spends the app answering requests,
@@ -595,20 +595,20 @@ const styles = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: radius.pill },
   statusText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textSecondary,
   },
   headAction: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   headActionText: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   pausedHint: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
   pausedRetry: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -616,8 +616,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.warning,
   },
   pausedActionRow: {
@@ -643,8 +643,8 @@ const styles = StyleSheet.create({
   tileSkeleton: { flex: 1, minWidth: 0 },
   tileLabel: {
     fontFamily: fonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.primaryAction,
   },
   tileValue: { color: colors.primaryInk },
@@ -659,8 +659,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
   divider: {
@@ -678,8 +678,8 @@ const styles = StyleSheet.create({
   },
   ratingPillValue: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.goldText,
   },
   orderRow: {
@@ -703,25 +703,25 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   stars: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   starsValue: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textSecondary,
   },
   ratingComment: {
     fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     color: colors.textMuted,
   },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
     paddingVertical: spacing.xs,
   },
@@ -733,12 +733,12 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   errorAction: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
 });

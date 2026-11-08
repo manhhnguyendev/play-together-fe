@@ -24,7 +24,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { openOrderById } from '@/navigation/deepLink';
 import { useAuthStore } from '@/store/auth';
-import { colors, control, fonts, radius, spacing } from '@/theme';
+import { colors, control, fonts, radius, spacing, type } from '@/theme';
 
 type HistoryTab = 'created' | 'received';
 
@@ -112,8 +112,10 @@ export default function HistoryScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="receipt-outline"
-              title="Không có dữ liệu"
+              title="Chưa có lượt thuê nào"
               description="Các lượt thuê của bạn sẽ xuất hiện tại đây."
+              actionLabel="Tìm người chơi"
+              onAction={() => router.push('/search')}
             />
           }
           ListFooterComponent={
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.textMuted,
     paddingBottom: spacing.xs,
   },

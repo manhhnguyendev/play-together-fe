@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/ui';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface Party {
   name?: string | null;
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
   column: { flex: 1, alignItems: 'center', gap: 6, minWidth: 0 },
   name: {
     fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
     textAlign: 'center',
   },

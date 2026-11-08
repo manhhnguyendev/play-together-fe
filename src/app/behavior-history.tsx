@@ -14,7 +14,7 @@ import { AppBar, Button, EmptyState, ErrorView, LoadingView, SectionHeader } fro
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 const EVENT_LABELS: Record<BehaviorEvent, string> = {
   RATING_RECEIVED: 'Đánh giá nhận được',
@@ -192,13 +192,13 @@ const styles = StyleSheet.create({
   },
   scoreLabel: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     flexShrink: 1,
   },
   scoreValue: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textStrong,
   },
   scoreTrack: {
@@ -228,23 +228,23 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, gap: 2, minWidth: 0 },
   rowTitle: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   rowMeta: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   rowNote: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
     fontStyle: 'italic',
   },
   delta: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
   },
   footer: { paddingTop: spacing.md },
 });

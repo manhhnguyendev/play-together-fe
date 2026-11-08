@@ -23,7 +23,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { openOrderById, orderIdOfReference, routeOfReference } from '@/navigation/deepLink';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function NotificationsScreen() {
   const toast = useToast();
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
   actionDisabled: { color: colors.textFaint },
@@ -243,6 +243,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: spacing.xs,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   itemUnread: { backgroundColor: colors.primaryFaint },
   itemHeader: {
@@ -259,27 +261,27 @@ const styles = StyleSheet.create({
   itemTitle: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
-    lineHeight: 23,
+    lineHeight: type.bodyLarge.lineHeight,
   },
   itemTitleUnread: { fontFamily: fonts.bold },
   itemBody: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
     marginTop: 2,
   },
   itemDate: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textFaint,
     marginTop: 6,
   },
   loadingMore: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
     textAlign: 'center',
     paddingVertical: spacing.md,

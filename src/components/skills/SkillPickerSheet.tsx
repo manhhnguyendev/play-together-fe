@@ -22,7 +22,7 @@ import {
 import { useResponsive } from '@/hooks/useResponsive';
 import { displayNameOfGame } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, hitSlop, radius, spacing, touchTarget } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 const MAX_SKILLS = 5;
 
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
     flex: 1,
     minWidth: 0,

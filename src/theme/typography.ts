@@ -22,16 +22,18 @@ type Scale = {
 };
 
 const base: Record<string, Scale> = {
-  display: { size: 32, line: 40, family: 'bold', tracking: -0.6 },
-  title1: { size: 26, line: 32, family: 'bold', tracking: -0.4 },
-  title2: { size: 21, line: 27, family: 'semibold', tracking: -0.2 },
-  title3: { size: 17, line: 23, family: 'semibold' },
+  display: { size: 30, line: 36, family: 'bold', tracking: -0.5 },
+  title1: { size: 24, line: 30, family: 'bold', tracking: -0.3 },
+  title2: { size: 20, line: 26, family: 'semibold', tracking: -0.2 },
+  title3: { size: 18, line: 24, family: 'semibold' },
+  title4: { size: 16, line: 22, family: 'semibold' },
+  bodyLarge: { size: 16, line: 24, family: 'regular' },
   body: { size: 15, line: 22, family: 'regular' },
   bodyMedium: { size: 15, line: 22, family: 'medium' },
-  bodySmall: { size: 13, line: 19, family: 'regular' },
-  bodySmallMedium: { size: 13, line: 19, family: 'medium' },
-  caption: { size: 11, line: 15, family: 'medium' },
-  overline: { size: 11, line: 15, family: 'semibold', tracking: 0.7 },
+  bodySmall: { size: 14, line: 20, family: 'regular' },
+  bodySmallMedium: { size: 14, line: 20, family: 'medium' },
+  caption: { size: 12, line: 16, family: 'medium' },
+  overline: { size: 11, line: 14, family: 'semibold', tracking: 0.7 },
 };
 
 export type TypeName = keyof typeof base;

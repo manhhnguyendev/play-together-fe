@@ -4,11 +4,12 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { userService } from '@/api/services/users';
 import type { GetAllUserModel } from '@/api/types';
+import { Surface } from '@/components/ui';
 import { playerStatusColor } from '@/features/discovery/status';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { formatNumber, initialsOf } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface PlayerRowCardProps {
   player: GetAllUserModel;
@@ -33,8 +34,9 @@ export function PlayerRowCard({ player }: PlayerRowCardProps) {
       onPress={() => router.push(`/player/${player.id}`)}
       accessibilityRole="button"
       accessibilityLabel={`${player.name}, ${formatNumber(player.pricePerHour)}đ mỗi giờ`}
-      style={({ pressed }) => [styles.container, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.press, pressed && styles.pressed]}
     >
+      <Surface radius="lg" padless style={styles.container}>
       <View style={styles.avatarWrap}>
         {player.avatar ? (
           <Image
@@ -89,22 +91,19 @@ export function PlayerRowCard({ player }: PlayerRowCardProps) {
                   : player.status}
         </Text>
       </View>
+      </Surface>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  press: { flex: 1 },
   container: {
-    flex: 1,
     flexDirection: 'row',
     gap: spacing.sm,
     padding: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  pressed: { backgroundColor: colors.surfaceMuted },
+  pressed: { opacity: 0.85 },
   avatarWrap: {
     width: 76,
     height: 76,
@@ -116,18 +115,18 @@ const styles = StyleSheet.create({
   avatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   avatarFallbackText: {
     fontFamily: fonts.bold,
-    fontSize: 22,
+    fontSize: type.title1.fontSize,
     color: colors.primaryAction,
   },
   info: { flex: 1, minWidth: 0, justifyContent: 'space-between' },
   name: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
   games: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -140,7 +139,7 @@ const styles = StyleSheet.create({
   },
   price: {
     fontFamily: fonts.bold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.primaryInk,
   },
   rating: {
@@ -150,17 +149,17 @@ const styles = StyleSheet.create({
   },
   ratingValue: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   ratingCount: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textFaint,
   },
   status: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     marginTop: 2,
   },
 });

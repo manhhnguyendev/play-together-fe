@@ -21,7 +21,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function StatisticsScreen() {
   const router = useAppRouter();
@@ -262,8 +262,8 @@ const styles = StyleSheet.create({
   },
   tileLabel: {
     fontFamily: fonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: type.overline.fontSize,
+    lineHeight: type.overline.lineHeight,
     color: colors.textMuted,
   },
   infoLine: {
@@ -276,12 +276,12 @@ const styles = StyleSheet.create({
   infoLabel: {
     flexShrink: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   infoValue: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     textAlign: 'right',
   },

@@ -27,7 +27,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatNumber, formatVnd, parseAmount } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 export default function CharityDonateScreen() {
   const router = useAppRouter();
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   unit: {
     ...FLOAT_BAND_STYLE,
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.textSecondary,
     flexShrink: 0,
   },

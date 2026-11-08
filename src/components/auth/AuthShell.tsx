@@ -17,7 +17,7 @@ import {
 } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, fonts, isDark, radius, shadow, spacing } from '@/theme';
+import { colors, fonts, isDark, radius, shadow, spacing, type } from '@/theme';
 
 const LOGO = require('../../../assets/images/logo_v2_text.png');
 
@@ -172,6 +172,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.card,
@@ -201,8 +203,8 @@ const styles = StyleSheet.create({
   },
   tagline: {
     fontFamily: fonts.medium,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
     textAlign: 'center',
     marginHorizontal: spacing.lg,
     color: colors.primaryInk,
@@ -224,8 +226,8 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 4,
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
   },
   content: {

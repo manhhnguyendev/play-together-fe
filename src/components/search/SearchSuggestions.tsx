@@ -12,7 +12,7 @@ import { searchHistoryService } from '@/api/services/content';
 import { Button, ErrorView, Skeleton, useToast } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, control, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 /**
  * The empty state of the search screen: what the user looked for before, what
@@ -252,13 +252,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: type.bodyLarge.fontSize,
     color: colors.text,
     letterSpacing: -0.2,
   },
   clearText: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.danger,
     paddingVertical: spacing.xxs,
   },
@@ -283,12 +283,12 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
     paddingVertical: spacing.xs,
   },
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   },
   gameChipText: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
 });

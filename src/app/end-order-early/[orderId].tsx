@@ -30,7 +30,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, control, fonts, radius, spacing, touchTarget } from '@/theme';
+import { colors, control, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 const OTHER_REASON = 'other';
 
@@ -241,13 +241,13 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
-  summaryDot: { fontFamily: fonts.regular, fontSize: 14, color: colors.textFaint },
+  summaryDot: { fontFamily: fonts.regular, fontSize: type.bodySmall.fontSize, color: colors.textFaint },
   summaryValue: {
     fontFamily: fonts.bold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
   reasons: { gap: spacing.xxs, marginTop: spacing.xxs },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   reasonLabel: {
     flex: 1,
     fontFamily: fonts.regular,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
   },
   reasonLabelActive: { fontFamily: fonts.semibold, color: colors.primaryInk },
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.sm,
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     backgroundColor: colors.background,
   },

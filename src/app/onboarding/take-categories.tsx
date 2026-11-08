@@ -27,8 +27,7 @@ import {
   hitSlop,
   radius,
   spacing,
-  touchTarget,
-} from '@/theme';
+  touchTarget, type } from '@/theme';
 
 const LOGO = require('../../../assets/images/logo_v2_text.png');
 
@@ -275,13 +274,13 @@ const styles = StyleSheet.create({
   chipLabel: {
     flex: 1,
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   chipLabelActive: { color: colors.primaryInk },
   empty: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
     paddingTop: spacing.md,
   },

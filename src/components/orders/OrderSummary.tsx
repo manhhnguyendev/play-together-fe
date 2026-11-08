@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatVnd } from '@/lib/format';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, type } from '@/theme';
 
 interface OrderSummaryProps {
   duration: number;
@@ -97,13 +97,13 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   rowValue: {
     flex: 1,
     fontFamily: fonts.semibold,
-    fontSize: 15,
+    fontSize: type.body.fontSize,
     color: colors.text,
     textAlign: 'right',
   },
@@ -116,12 +116,12 @@ const styles = StyleSheet.create({
   },
   blockLabel: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textSecondary,
   },
   bullet: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
     paddingLeft: spacing.xs,
   },
@@ -135,8 +135,8 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.text,
   },
 });

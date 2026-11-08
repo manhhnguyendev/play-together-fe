@@ -32,7 +32,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatNumber, initialsOf } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, radius, spacing } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
 const DAYS: { day: number; label: string }[] = [
   { day: 2, label: 'Thứ 2' },
@@ -502,18 +502,18 @@ const styles = StyleSheet.create({
   },
   metaPillText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textSecondary,
   },
   sectionTitle: {
     fontFamily: fonts.bold,
-    fontSize: 17,
+    fontSize: type.title3.fontSize,
     color: colors.text,
     letterSpacing: -0.2,
   },
   emptyText: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   imageRow: { gap: spacing.sm },
@@ -536,12 +536,12 @@ const styles = StyleSheet.create({
   },
   ratingValue: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   ratingCount: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textFaint,
   },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -571,20 +571,20 @@ const styles = StyleSheet.create({
   blockIconDanger: { backgroundColor: colors.dangerSoft },
   blockText: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   blockTextDanger: { color: colors.danger },
   pressed: { opacity: 0.7 },
   detailText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.textMuted,
   },
   description: {
     fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
   skillList: { gap: spacing.xs },
@@ -602,12 +602,12 @@ const styles = StyleSheet.create({
   },
   skillGame: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   skillRank: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
   },
   hoursList: { gap: 6 },
@@ -615,12 +615,12 @@ const styles = StyleSheet.create({
   hoursDay: {
     width: 64,
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.text,
   },
   hoursEmpty: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textFaint,
   },
   hoursChips: { gap: 6 },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   },
   hourChipText: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     color: colors.primaryInk,
   },
   footer: {
@@ -652,17 +652,17 @@ const styles = StyleSheet.create({
   priceBlock: { minWidth: 0 },
   price: {
     fontFamily: fonts.bold,
-    fontSize: 22,
+    fontSize: type.title1.fontSize,
     color: colors.primaryInk,
   },
   priceUnit: {
     fontFamily: fonts.medium,
-    fontSize: 13,
+    fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
   footerHint: {
     fontFamily: fonts.regular,
-    fontSize: 11,
+    fontSize: type.overline.fontSize,
     color: colors.textFaint,
     marginTop: 1,
   },

@@ -13,8 +13,9 @@ import { OrderSummary } from '@/components/orders/OrderSummary';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
+  EmptyState,
   ErrorView,
-  LoadingView,
   useToast,
 } from '@/components/ui';
 import {
@@ -86,11 +87,28 @@ export default function HiringNegotiatingScreen() {
     cancelMutation.mutate('Quá thời gian gửi yêu cầu');
   }, [order, remaining, cancelMutation]);
 
-  if (!orderId || orderQuery.isError) {
+  // A missing id is not a failed request: the query stays disabled, so offering "Thử lại"
+  // would promise an action that re-runs nothing.
+  if (!orderId) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Đang chờ chấp thuận..." />
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Không xác định được lượt thuê"
+          description="Đường dẫn thiếu mã lượt thuê, nên màn này không có gì để hiển thị."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (orderQuery.isError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Đang chờ chấp thuận..." />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -99,7 +117,7 @@ export default function HiringNegotiatingScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Đang chờ chấp thuận..." />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }

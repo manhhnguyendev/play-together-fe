@@ -11,7 +11,7 @@ import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
 import { CancelOrderDialog } from '@/components/orders/CancelOrderDialog';
 import { RatingSheet } from '@/components/orders/RatingSheet';
-import { AppBar, Button, ErrorView, LoadingView, useToast } from '@/components/ui';
+import { AppBar, Button, DetailSkeleton, ErrorView, useToast } from '@/components/ui';
 import {
   endOrderStatusLabel,
   isAwaitingReconciliation,
@@ -82,7 +82,7 @@ export default function EndOrderScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Chi tiết thuê" />
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -91,7 +91,7 @@ export default function EndOrderScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Chi tiết thuê" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }

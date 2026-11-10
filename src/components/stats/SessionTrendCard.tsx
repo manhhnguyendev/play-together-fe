@@ -64,7 +64,7 @@ export function SessionTrendCard() {
       {statsQuery.isLoading ? (
         <LoadingView />
       ) : statsQuery.isError ? (
-        <ErrorView onRetry={() => void statsQuery.refetch()} />
+        <ErrorView error={statsQuery.error} onRetry={() => void statsQuery.refetch()} />
       ) : (
         <>
           <View style={styles.chipRow}>

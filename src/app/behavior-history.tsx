@@ -10,7 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { behaviorService } from '@/api/services/users';
 import type { BehaviorEvent, BehaviorHistoryItem } from '@/api/v2/types';
-import { AppBar, Button, EmptyState, ErrorView, LoadingView, SectionHeader } from '@/components/ui';
+import { AppBar, Button, EmptyState, ErrorView, ListSkeleton, SectionHeader } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
@@ -45,6 +46,8 @@ export default function BehaviorHistoryScreen() {
     queryFn: () => behaviorService.getHistory(pageSize),
   });
 
+  const refreshControl = usePullRefresh(historyQuery);
+
   const items = historyQuery.data?.items ?? [];
   const meta = historyQuery.data?.meta;
   const hasMore = meta ? meta.page * meta.pageSize < meta.total : false;
@@ -56,6 +59,7 @@ export default function BehaviorHistoryScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
+        refreshControl={refreshControl}
         style={contentStyle}
         contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
         showsVerticalScrollIndicator={false}
@@ -64,19 +68,19 @@ export default function BehaviorHistoryScreen() {
             <View style={styles.scoreCard}>
               <ScoreBar
                 label="Điểm hành vi"
-                value={behaviorQuery.data?.points ?? 100}
+                value={behaviorQuery.data?.points ?? null}
                 color={colors.primaryAction}
               />
               <ScoreBar
                 label="Điểm hài lòng"
-                value={behaviorQuery.data?.satisfaction ?? 100}
+                value={behaviorQuery.data?.satisfaction ?? null}
                 color={colors.gold}
               />
             </View>
             <SectionHeader title="Lịch sử thay đổi" icon="time-outline" />
-            {historyQuery.isLoading ? <LoadingView /> : null}
+            {historyQuery.isLoading ? <ListSkeleton rows={4} avatar={false} /> : null}
             {historyQuery.isError ? (
-              <ErrorView onRetry={() => historyQuery.refetch()} />
+              <ErrorView error={historyQuery.error} onRetry={() => historyQuery.refetch()} />
             ) : null}
           </View>
         }
@@ -113,20 +117,24 @@ function ScoreBar({
   color,
 }: {
   label: string;
-  value: number;
+  /** null while the score has not loaded — the bar then reads "—", not a perfect 100/100. */
+  value: number | null;
   color: string;
 }) {
   return (
     <View style={styles.scoreRow}>
       <View style={styles.scoreHeader}>
         <Text style={styles.scoreLabel}>{label}</Text>
-        <Text style={styles.scoreValue}>{value}/100</Text>
+        <Text style={styles.scoreValue}>{value === null ? '—' : `${value}/100`}</Text>
       </View>
       <View style={styles.scoreTrack}>
         <View
           style={[
             styles.scoreFill,
-            { width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color },
+            {
+              width: `${value === null ? 0 : Math.min(100, Math.max(0, value))}%`,
+              backgroundColor: color,
+            },
           ]}
         />
       </View>

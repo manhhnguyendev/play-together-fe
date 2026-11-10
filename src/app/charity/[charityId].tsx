@@ -13,8 +13,8 @@ import { charityService } from '@/api/services/content';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   SectionHeader,
 } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
@@ -43,9 +43,9 @@ export default function CharityDetailScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AppBar title="Tổ chức từ thiện" />
       {charityQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : charityQuery.isError || !charity ? (
-        <ErrorView onRetry={() => charityQuery.refetch()} />
+        <ErrorView error={charityQuery.error} onRetry={() => charityQuery.refetch()} />
       ) : (
         <>
           <ScrollView

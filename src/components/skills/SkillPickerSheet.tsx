@@ -16,7 +16,7 @@ import {
   Button,
   Checkbox,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
   useToast,
 } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -148,9 +148,9 @@ export function SkillPickerSheet({
           </View>
 
           {gamesQuery.isLoading ? (
-            <LoadingView />
+            <ListSkeleton rows={4} avatar={false} />
           ) : gamesQuery.isError ? (
-            <ErrorView onRetry={() => void gamesQuery.refetch()} />
+            <ErrorView error={gamesQuery.error} onRetry={() => void gamesQuery.refetch()} />
           ) : availableGames.length === 0 ? (
             <Text style={[styles.empty, type.body]}>
               Bạn đã thêm tất cả tựa game hiện có.

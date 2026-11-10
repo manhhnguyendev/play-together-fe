@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -20,9 +20,12 @@ import {
   Chip,
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListFooter,
+  ListSkeleton,
+  Skeleton,
   RatingStars,
 } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
@@ -50,8 +53,11 @@ export default function RatingsScreen() {
   const ratingsQuery = useQuery({
     queryKey: queryKeys.ratings(userId, vote, pageSize),
     enabled: Boolean(userId),
+    placeholderData: keepPreviousData,
     queryFn: async () => ratingService.getAll(userId, vote, pageSize),
   });
+  const refreshControl = usePullRefresh(ratingsQuery);
+
 
   const summaryQuery = useQuery({
     queryKey: queryKeys.ratingSummary(userId),
@@ -80,6 +86,10 @@ export default function RatingsScreen() {
       >
         {summaryQuery.data && summaryQuery.data.count > 0 ? (
           <RatingSummaryCard summary={summaryQuery.data} />
+        ) : summaryQuery.isLoading ? (
+          // Without this the header is empty for a second and the screen reads as "no ratings yet"
+          // before the first row of the list has even arrived.
+          <Skeleton width="55%" height={56} radius={radius.md} />
         ) : null}
 
         <View style={styles.filterRow}>
@@ -94,10 +104,10 @@ export default function RatingsScreen() {
         </View>
       </View>
 
-      {ratingsQuery.isLoading ? (
-        <LoadingView />
-      ) : ratingsQuery.isError ? (
-        <ErrorView onRetry={() => ratingsQuery.refetch()} />
+      {ratings.length === 0 && ratingsQuery.isError ? (
+        <ErrorView error={ratingsQuery.error} onRetry={() => ratingsQuery.refetch()} />
+      ) : ratingsQuery.isLoading ? (
+        <ListSkeleton rows={4} />
       ) : ratings.length === 0 ? (
         <EmptyState
           icon="chatbubble-ellipses-outline"
@@ -108,6 +118,7 @@ export default function RatingsScreen() {
         <FlatList
           data={ratings}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           showsVerticalScrollIndicator={false}
@@ -129,19 +140,26 @@ export default function RatingsScreen() {
             />
           )}
           ListFooterComponent={
-            hasNext ? (
-              <View style={styles.footer}>
-                <View style={styles.footerInner}>
-                  <Button
-                    label="Tải thêm"
-                    variant="secondary"
-                    size="md"
-                    loading={ratingsQuery.isFetching}
-                    onPress={() => setPageSize((value) => value + 10)}
-                  />
+            <>
+              <ListFooter
+                loading={hasNext && ratingsQuery.isFetching}
+                error={ratings.length > 0 ? ratingsQuery.error : undefined}
+                end={!hasNext && ratings.length > 0}
+                onRetry={() => ratingsQuery.refetch()}
+              />
+              {hasNext && !ratingsQuery.isFetching ? (
+                <View style={styles.footer}>
+                  <View style={styles.footerInner}>
+                    <Button
+                      label="Tải thêm"
+                      variant="secondary"
+                      size="md"
+                      onPress={() => setPageSize((value) => value + 10)}
+                    />
+                  </View>
                 </View>
-              </View>
-            ) : undefined
+              ) : null}
+            </>
           }
         />
       )}

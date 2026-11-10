@@ -10,7 +10,7 @@ import {
 import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
 import { OrderSummary } from '@/components/orders/OrderSummary';
-import { AppBar, Button, ErrorView, LoadingView } from '@/components/ui';
+import { AppBar, Button, DetailSkeleton, EmptyState, ErrorView } from '@/components/ui';
 import {
   isFinishedOrderStatus,
   orderEndCountdownTarget,
@@ -56,11 +56,28 @@ export default function HiringStageScreen() {
     });
   }, [order, remaining, router]);
 
-  if (!orderId || orderQuery.isError) {
+  // A missing id is not a failed request: the query stays disabled, so offering "Thử lại"
+  // would promise an action that re-runs nothing.
+  if (!orderId) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Đang thuê..." />
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Không xác định được lượt thuê"
+          description="Đường dẫn thiếu mã lượt thuê, nên màn này không có gì để hiển thị."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (orderQuery.isError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Đang thuê..." />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -69,7 +86,7 @@ export default function HiringStageScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Đang thuê..." />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }

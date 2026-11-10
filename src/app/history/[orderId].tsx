@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
-import { AppBar, ErrorView, LoadingView } from '@/components/ui';
+import { AppBar, EmptyState, ErrorView, InlineError, LoadingView } from '@/components/ui';
 import {
   isClosedOrder,
   orderGameNames,
@@ -13,6 +13,7 @@ import {
   orderStatusColor,
   orderStatusLabel,
 } from '@/features/orders/status';
+import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import {
   formatDateTime,
@@ -26,6 +27,7 @@ import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 export default function HistoryDetailScreen() {
   const params = useLocalSearchParams<{ orderId?: string }>();
   const orderId = typeof params.orderId === 'string' ? params.orderId : '';
+  const router = useAppRouter();
   const currentUser = useAuthStore((state) => state.user);
   const { gutter, contentStyle } = useResponsive();
 
@@ -41,11 +43,26 @@ export default function HistoryDetailScreen() {
     queryFn: () => orderService.getHistory(orderId),
   });
 
-  if (!orderId || detailQuery.isError) {
+  if (!orderId) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Chi tiết lượt thuê" />
-        <ErrorView onRetry={() => detailQuery.refetch()} />
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Không xác định được lượt thuê"
+          description="Đường dẫn thiếu mã lượt thuê, nên màn này không có gì để hiển thị."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (detailQuery.isError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Chi tiết lượt thuê" />
+        <ErrorView error={detailQuery.error} onRetry={() => detailQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -161,6 +178,9 @@ export default function HistoryDetailScreen() {
           {timeline.length > 0 ? (
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Tiến trình</Text>
+              {historyQuery.isError ? (
+                <InlineError error={historyQuery.error} onRetry={() => historyQuery.refetch()} />
+              ) : null}
               {timeline.map((entry, index) => (
                 <View key={entry.id} style={styles.timelineRow}>
                   <View style={styles.timelineMarker}>

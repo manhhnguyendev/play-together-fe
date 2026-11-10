@@ -13,11 +13,12 @@ import type { NotificationModel } from '@/api/types';
 import {
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
   ScreenHeader,
   useToast,
 } from '@/components/ui';
 import { useUnreadNotificationCount } from '@/features/notifications/useUnreadNotificationCount';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
@@ -37,6 +38,8 @@ export default function NotificationsScreen() {
     queryKey: queryKeys.notifications(pageSize),
     queryFn: async () => notificationService.getAll(pageSize),
   });
+
+  const refreshControl = usePullRefresh(notificationsQuery);
 
   const unreadQuery = useUnreadNotificationCount();
   const unreadCount = unreadQuery.data ?? 0;
@@ -143,9 +146,9 @@ export default function NotificationsScreen() {
       ) : null}
 
       {notificationsQuery.isLoading ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : notificationsQuery.isError ? (
-        <ErrorView onRetry={() => notificationsQuery.refetch()} />
+        <ErrorView error={notificationsQuery.error} onRetry={() => notificationsQuery.refetch()} />
       ) : notifications.length === 0 ? (
         <EmptyState
           icon="notifications-outline"
@@ -156,6 +159,7 @@ export default function NotificationsScreen() {
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           onEndReached={loadMore}

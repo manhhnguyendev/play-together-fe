@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { gameService } from '@/api/services/catalog';
 import type { GamesModel } from '@/api/types';
-import { AppBar, ErrorView, LoadingView, useToast } from '@/components/ui';
+import { AppBar, DetailSkeleton, ErrorView, useToast } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
@@ -91,9 +91,9 @@ export default function FavoriteGamesScreen() {
       />
 
       {gamesQuery.isLoading || favoritesQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : gamesQuery.isError ? (
-        <ErrorView onRetry={() => gamesQuery.refetch()} />
+        <ErrorView error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} />
       ) : games.length === 0 ? (
         <Text style={styles.empty}>Chưa có dữ liệu</Text>
       ) : (

@@ -197,7 +197,7 @@ function SearchSection({
           <Skeleton width="45%" height={16} />
         </View>
       ) : error ? (
-        <ErrorView onRetry={onRetry} />
+        <ErrorView error={error} onRetry={onRetry} />
       ) : items.length === 0 ? (
         <Text style={styles.empty}>{emptyLabel}</Text>
       ) : (

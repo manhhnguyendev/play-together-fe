@@ -20,8 +20,8 @@ import { OrderParties } from '@/components/orders/OrderParties';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   SectionHeader,
   useToast,
 } from '@/components/ui';
@@ -80,7 +80,7 @@ export default function EndOrderEarlyScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Kết thúc thuê sớm" />
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -89,7 +89,7 @@ export default function EndOrderEarlyScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Kết thúc thuê sớm" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }

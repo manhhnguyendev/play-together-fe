@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -14,12 +14,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { searchService } from '@/api/services/content';
 import { SearchSuggestions } from '@/components/search/SearchSuggestions';
 import { PlayerRowCard } from '@/components/players/PlayerRowCard';
-import { Button, EmptyState, ErrorView, LoadingView } from '@/components/ui';
+import { Button, EmptyState, ErrorView, ListFooter, ListSkeleton } from '@/components/ui';
 import {
   STATUS_BY_ORDER,
   useDiscoveryFilter,
 } from '@/features/discovery/filterStore';
 import type { DiscoveryFilters } from '@/features/discovery/filterStore';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
@@ -74,6 +75,7 @@ export default function SearchScreen() {
   const searchQuery = useQuery({
     queryKey: queryKeys.search(keyword, filters, pageSize),
     enabled: keyword.trim().length > 0,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       if (filters.applied) {
         return searchService.searchUserByFilter(
@@ -97,6 +99,8 @@ export default function SearchScreen() {
       return searchService.searchUser(keyword.trim(), pageSize);
     },
   });
+  const refreshControl = usePullRefresh(searchQuery);
+
 
   const queryClient = useQueryClient();
   const { mutate: recordSearch } = useMutation({
@@ -220,10 +224,10 @@ export default function SearchScreen() {
 
       {keyword.trim().length === 0 ? (
         <SearchSuggestions onPick={pick} />
+      ) : results.length === 0 && searchQuery.isError ? (
+        <ErrorView error={searchQuery.error} onRetry={() => searchQuery.refetch()} />
       ) : searchQuery.isLoading ? (
-        <LoadingView />
-      ) : searchQuery.isError ? (
-        <ErrorView onRetry={() => searchQuery.refetch()} />
+        <ListSkeleton rows={4} />
       ) : results.length === 0 ? (
         <EmptyState
           icon="search-outline"
@@ -234,6 +238,7 @@ export default function SearchScreen() {
         <FlatList
           data={results}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           numColumns={columns(320, spacing.sm)}
           renderItem={({ item }) => (
             <View style={styles.cell}>
@@ -247,16 +252,23 @@ export default function SearchScreen() {
             { paddingHorizontal: gutter, gap: spacing.sm },
           ]}
           ListFooterComponent={
-            hasNext ? (
-              <View style={styles.footer}>
-                <Button
-                  label="Tải thêm"
-                  variant="secondary"
-                  loading={searchQuery.isFetching}
-                  onPress={() => setPageSize((value) => value + 10)}
-                />
-              </View>
-            ) : undefined
+            <>
+              <ListFooter
+                loading={hasNext && searchQuery.isFetching}
+                error={results.length > 0 ? searchQuery.error : undefined}
+                end={!hasNext && results.length > 0}
+                onRetry={() => searchQuery.refetch()}
+              />
+              {hasNext && !searchQuery.isFetching ? (
+                <View style={styles.footer}>
+                  <Button
+                    label="Tải thêm"
+                    variant="secondary"
+                    onPress={() => setPageSize((value) => value + 10)}
+                  />
+                </View>
+              ) : null}
+            </>
           }
         />
       )}

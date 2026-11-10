@@ -15,7 +15,7 @@ import {
 } from 'react-native-safe-area-context';
 import { gameService, hobbyService } from '@/api/services/catalog';
 import type { GamesModel } from '@/api/types';
-import { Button, ErrorView, LoadingView, useToast } from '@/components/ui';
+import { Button, ErrorView, ListSkeleton, useToast } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
@@ -41,12 +41,15 @@ export default function TakeCategoriesScreen() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
 
+  // queryKeys.allGames is cached as a bare array everywhere else it is opened
+  // (filter, favourite games, skills); a second shape under one key makes the
+  // first screen that mounts win and crashes the others.
   const gamesQuery = useQuery({
     queryKey: queryKeys.allGames,
-    queryFn: () => gameService.getAll(),
+    queryFn: async () => (await gameService.getAll()).content,
   });
 
-  const games = gamesQuery.data?.content ?? [];
+  const games = gamesQuery.data ?? [];
 
   const toggle = (game: GamesModel) => {
     setSelected((prev) => {
@@ -119,7 +122,7 @@ export default function TakeCategoriesScreen() {
       </View>
 
       {gamesQuery.isLoading ? (
-        <LoadingView label="Đang tải danh sách game..." />
+        <ListSkeleton rows={4} avatar={false} />
       ) : gamesQuery.isError ? (
         <ErrorView
           message="Không tải được danh sách game."

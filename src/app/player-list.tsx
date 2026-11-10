@@ -2,12 +2,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PlayerRowCard } from '@/components/players/PlayerRowCard';
-import { AppBar, EmptyState, ErrorView, LoadingView } from '@/components/ui';
+import { AppBar, EmptyState, ErrorView, ListSkeleton } from '@/components/ui';
 import {
   PLAYER_LIST_SOURCES,
   resolvePlayerListSource,
   usePlayerListSource,
 } from '@/features/discovery/playerListSources';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/auth';
 import { colors, spacing } from '@/theme';
@@ -43,6 +44,8 @@ export default function PlayerListScreen() {
     { userId, topPlayerIds },
     { enabled: source !== 'recommend' || canRecommend },
   );
+  const refreshControl = usePullRefresh(listQuery);
+
 
   const seeding = source === 'recommend' && !canRecommend && !seeds.isError;
   const players = listQuery.data ?? [];
@@ -61,9 +64,9 @@ export default function PlayerListScreen() {
           description="Danh sách chỉ hiện khi mở từ một mục trên trang Chủ."
         />
       ) : failed.isError ? (
-        <ErrorView onRetry={() => failed.refetch()} />
+        <ErrorView error={failed.error} onRetry={() => failed.refetch()} />
       ) : seeding || (!listQuery.data && listQuery.isPending) ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : players.length === 0 ? (
         <EmptyState
           icon="people-outline"
@@ -74,6 +77,7 @@ export default function PlayerListScreen() {
         <FlatList
           data={players}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           numColumns={columns(320, spacing.sm)}
           renderItem={({ item }) => (
             <View style={styles.cell}>

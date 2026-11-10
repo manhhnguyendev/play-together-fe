@@ -17,8 +17,8 @@ import {
   AppBar,
   Avatar,
   Button,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   TextField,
   useToast,
 } from '@/components/ui';
@@ -105,7 +105,7 @@ export default function ReportScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Tố cáo" />
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -114,7 +114,7 @@ export default function ReportScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Tố cáo" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }

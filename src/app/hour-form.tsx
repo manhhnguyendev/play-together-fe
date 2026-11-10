@@ -19,9 +19,9 @@ import {
   AppBar,
   Button,
   Chip,
+  DetailSkeleton,
   EmptyState,
   ErrorView,
-  LoadingView,
   useToast,
 } from '@/components/ui';
 import { TimeRangeFields } from '@/components/hours/TimeRangeFields';
@@ -52,9 +52,9 @@ export default function HourFormScreen() {
 
   if (!id) return <CreateHourForm />;
 
-  if (hoursQuery.isLoading) return <LoadingView />;
+  if (hoursQuery.isLoading) return <DetailSkeleton />;
   if (hoursQuery.isError) {
-    return <ErrorView onRetry={() => void hoursQuery.refetch()} />;
+    return <ErrorView error={hoursQuery.error} onRetry={() => void hoursQuery.refetch()} />;
   }
 
   const record = (hoursQuery.data ?? []).find((hour) => hour.id === id);

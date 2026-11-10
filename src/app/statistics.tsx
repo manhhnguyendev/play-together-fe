@@ -11,8 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { userService } from '@/api/services/users';
 import {
   AppBar,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   SectionHeader,
 } from '@/components/ui';
 import { SessionTrendCard } from '@/components/stats/SessionTrendCard';
@@ -45,7 +45,7 @@ export default function StatisticsScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Thống kê" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }
@@ -55,6 +55,7 @@ export default function StatisticsScreen() {
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Thống kê" />
         <ErrorView
+          error={statisticQuery.error ?? profileQuery.error}
           onRetry={() => {
             void statisticQuery.refetch();
             void profileQuery.refetch();

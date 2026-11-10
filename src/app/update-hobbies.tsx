@@ -11,9 +11,10 @@ import {
   Button,
   Checkbox,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
   useToast,
 } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
@@ -39,6 +40,8 @@ export default function UpdateHobbiesScreen() {
     enabled: Boolean(userId),
     queryFn: async () => (await hobbyService.getOfUser(userId)).content,
   });
+  const refreshControl = usePullRefresh(hobbiesQuery);
+
 
   const games = useMemo(() => gamesQuery.data ?? [], [gamesQuery.data]);
   const hobbies = useMemo(() => hobbiesQuery.data ?? [], [hobbiesQuery.data]);
@@ -97,9 +100,10 @@ export default function UpdateHobbiesScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AppBar title="Cài đặt sở thích" />
       {loading ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : gamesQuery.isError || hobbiesQuery.isError ? (
         <ErrorView
+          error={gamesQuery.error ?? hobbiesQuery.error}
           onRetry={() => {
             void gamesQuery.refetch();
             void hobbiesQuery.refetch();
@@ -111,6 +115,7 @@ export default function UpdateHobbiesScreen() {
             style={contentStyle}
             data={games}
             keyExtractor={(item) => item.id}
+            refreshControl={refreshControl}
             numColumns={columns(240, spacing.sm)}
             contentContainerStyle={[
               styles.list,

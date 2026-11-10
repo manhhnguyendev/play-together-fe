@@ -76,7 +76,7 @@ export function PlayerDashboard() {
   const ratingsQuery = useQuery({
     queryKey: queryKeys.ratings(userId, 0, 3),
     enabled: isPlayer && Boolean(userId),
-    queryFn: async () => (await ratingService.getAll(userId, 0, 3)).content,
+    queryFn: async () => ratingService.getAll(userId, 0, 3),
   });
 
   const pending = pendingQuery.data ?? [];
@@ -84,7 +84,7 @@ export function PlayerDashboard() {
   const requests = requestsQuery.data ?? [];
   const scheduled = scheduledQuery.data ?? [];
   const live = liveQuery.data ?? [];
-  const ratings = ratingsQuery.data ?? [];
+  const ratings = ratingsQuery.data?.content ?? [];
 
   const enablePlayerMode = async () => {
     setEnabling(true);
@@ -250,6 +250,7 @@ export function PlayerDashboard() {
   if (nothingLoaded) {
     return (
       <ErrorView
+        error={statisticQuery.error ?? requestsQuery.error}
         message="Không tải được công việc của bạn. Kiểm tra kết nối rồi thử lại."
         onRetry={retryAll}
       />

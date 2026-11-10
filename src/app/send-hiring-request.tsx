@@ -23,8 +23,10 @@ import {
   Button,
   Checkbox,
   Chip,
+  DetailSkeleton,
+  EmptyState,
   ErrorView,
-  LoadingView,
+  InlineError,
   SectionHeader,
   SelectField,
   useToast,
@@ -128,11 +130,27 @@ export default function SendHiringRequestScreen() {
       ),
   });
 
-  if (!playerId || playerQuery.isError) {
+  // A missing id is not a failed request: the query never ran, so "Thử lại" would re-run nothing.
+  if (!playerId) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Thuê người chơi" />
-        <ErrorView onRetry={() => playerQuery.refetch()} />
+        <EmptyState
+          icon="person-remove-outline"
+          title="Không xác định được người chơi"
+          description="Phiên thuê này thiếu người chơi, nên không thể tạo yêu cầu."
+          actionLabel="Quay lại trang trước"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (playerQuery.isError) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Thuê người chơi" />
+        <ErrorView error={playerQuery.error} onRetry={() => playerQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -141,7 +159,7 @@ export default function SendHiringRequestScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Thuê người chơi" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }
@@ -329,7 +347,13 @@ export default function SendHiringRequestScreen() {
 
             <View style={styles.card}>
               <SectionHeader title="Tựa game bạn chọn" icon="game-controller-outline" />
-              {gamesQuery.isLoading ? (
+              {gamesQuery.isError ? (
+                <InlineError
+                  error={gamesQuery.error}
+                  message="Không tải được tựa game của người chơi này."
+                  onRetry={() => gamesQuery.refetch()}
+                />
+              ) : gamesQuery.isLoading ? (
                 <Text style={styles.muted}>Đang tải...</Text>
               ) : games.length === 0 ? (
                 <Text style={styles.muted}>Người chơi chưa cập nhật tựa game.</Text>

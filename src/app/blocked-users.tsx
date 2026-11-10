@@ -8,11 +8,12 @@ import {
   Avatar,
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
   useToast,
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
 import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
 
@@ -25,6 +26,8 @@ export default function BlockedUsersScreen() {
     queryKey: queryKeys.blockedUsers,
     queryFn: () => blockService.getAll(),
   });
+
+  const refreshControl = usePullRefresh(blockedQuery);
 
   const unblock = useMutation({
     mutationFn: (userId: string) => blockService.unblock(userId),
@@ -42,9 +45,9 @@ export default function BlockedUsersScreen() {
       <AppBar title="Người dùng đã chặn" />
 
       {blockedQuery.isLoading ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : blockedQuery.isError ? (
-        <ErrorView onRetry={() => blockedQuery.refetch()} />
+        <ErrorView error={blockedQuery.error} onRetry={() => blockedQuery.refetch()} />
       ) : blocked.length === 0 ? (
         <EmptyState
           icon="ban-outline"
@@ -55,6 +58,7 @@ export default function BlockedUsersScreen() {
         <FlatList
           data={blocked}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           showsVerticalScrollIndicator={false}

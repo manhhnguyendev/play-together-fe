@@ -15,8 +15,8 @@ import { userService } from '@/api/services/users';
 import type { GameOfUserModel } from '@/api/types';
 import {
   AppBar,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   SelectField,
   useToast,
 } from '@/components/ui';
@@ -65,9 +65,9 @@ export default function UpdateSkillsScreen() {
       />
 
       {gamesQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : gamesQuery.isError ? (
-        <ErrorView onRetry={() => gamesQuery.refetch()} />
+        <ErrorView error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} />
       ) : (
         <ScrollView
           style={contentStyle}

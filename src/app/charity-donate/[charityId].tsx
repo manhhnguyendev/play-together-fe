@@ -16,9 +16,9 @@ import { userService } from '@/api/services/users';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
   ErrorView,
   FLOAT_BAND_STYLE,
-  LoadingView,
   TextField,
   useToast,
 } from '@/components/ui';
@@ -104,9 +104,10 @@ export default function CharityDonateScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AppBar title={charity?.organizationName ?? 'Gửi tiền từ thiện'} />
       {charityQuery.isLoading || balanceQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : charityQuery.isError || balanceQuery.isError ? (
         <ErrorView
+          error={charityQuery.error ?? balanceQuery.error}
           onRetry={() => {
             void charityQuery.refetch();
             void balanceQuery.refetch();

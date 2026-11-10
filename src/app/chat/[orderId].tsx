@@ -20,9 +20,10 @@ import type { ChatModel } from '@/api/types';
 import {
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
   useToast,
 } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { initialsOf } from '@/lib/format';
@@ -63,6 +64,8 @@ export default function ChatScreen() {
     refetchInterval: 8000,
   });
 
+  const refreshControl = usePullRefresh(chatsQuery);
+
   const sendMutation = useMutation({
     mutationFn: (text: string) =>
       chatService.send(otherUser!.id, { message: text }),
@@ -86,7 +89,7 @@ export default function ChatScreen() {
   if (orderQuery.isLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-        <LoadingView />
+        <ListSkeleton rows={4} />
       </SafeAreaView>
     );
   }
@@ -94,7 +97,7 @@ export default function ChatScreen() {
   if (orderQuery.isError || !order || !otherUser) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-        <ErrorView onRetry={() => orderQuery.refetch()} />
+        <ErrorView error={orderQuery.error} onRetry={() => orderQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -143,9 +146,9 @@ export default function ChatScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
         {chatsQuery.isLoading ? (
-          <LoadingView />
+          <ListSkeleton rows={4} />
         ) : chatsQuery.isError ? (
-          <ErrorView onRetry={() => chatsQuery.refetch()} />
+          <ErrorView error={chatsQuery.error} onRetry={() => chatsQuery.refetch()} />
         ) : chats.length === 0 ? (
           <EmptyState
             icon="chatbubbles-outline"
@@ -157,6 +160,7 @@ export default function ChatScreen() {
             data={[...chats].reverse()}
             inverted
             keyExtractor={(item) => item.id}
+            refreshControl={refreshControl}
             style={styles.list}
             contentContainerStyle={[styles.listContent, { paddingHorizontal: gutter }]}
             keyboardShouldPersistTaps="handled"

@@ -6,9 +6,9 @@ import { userService } from '@/api/services/users';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
   EmptyState,
   ErrorView,
-  LoadingView,
   useToast,
 } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -26,12 +26,14 @@ export default function UnActiveBalanceScreen() {
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const [releasing, setReleasing] = useState(false);
 
+  // Same cache key as the dashboard's "đang chờ về ví" tile, so the two must store the
+  // same shape: an array of pending credits, not the list envelope.
   const balancesQuery = useQuery({
     queryKey: queryKeys.unActiveBalances,
-    queryFn: async () => userService.getUnActiveBalances(),
+    queryFn: async () => (await userService.getUnActiveBalances()).content,
   });
 
-  const balances = balancesQuery.data?.content ?? [];
+  const balances = balancesQuery.data ?? [];
   const total = balances.reduce((sum, item) => sum + item.money, 0);
 
   const release = async () => {
@@ -58,9 +60,9 @@ export default function UnActiveBalanceScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <AppBar title="Tiền đang chờ về ví" />
       {balancesQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : balancesQuery.isError ? (
-        <ErrorView onRetry={() => balancesQuery.refetch()} />
+        <ErrorView error={balancesQuery.error} onRetry={() => balancesQuery.refetch()} />
       ) : balances.length === 0 ? (
         <EmptyState
           icon="wallet-outline"

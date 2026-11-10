@@ -16,8 +16,9 @@ import {
   AppBar,
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListSkeleton,
 } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
@@ -52,6 +53,8 @@ export default function FeedbackListScreen() {
     queryFn: async () => feedbackService.getAll(),
   });
 
+  const refreshControl = usePullRefresh(feedbackQuery);
+
   useFocusEffect(
     useCallback(() => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.feedbacks });
@@ -81,9 +84,9 @@ export default function FeedbackListScreen() {
       />
 
       {feedbackQuery.isLoading ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : feedbackQuery.isError ? (
-        <ErrorView onRetry={() => feedbackQuery.refetch()} />
+        <ErrorView error={feedbackQuery.error} onRetry={() => feedbackQuery.refetch()} />
       ) : feedbacks.length === 0 ? (
         <EmptyState
           icon="chatbox-ellipses-outline"
@@ -94,6 +97,7 @@ export default function FeedbackListScreen() {
         <FlatList
           data={feedbacks}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           showsVerticalScrollIndicator={false}

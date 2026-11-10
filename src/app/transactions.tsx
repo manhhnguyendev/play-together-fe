@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   FlatList,
@@ -13,8 +13,10 @@ import {
   AppBar,
   EmptyState,
   ErrorView,
-  LoadingView,
+  ListFooter,
+  ListSkeleton,
 } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime, formatVnd } from '@/lib/format';
@@ -52,9 +54,11 @@ export default function TransactionsScreen() {
 
   const transactionsQuery = useQuery({
     queryKey: queryKeys.transactions(filter.type, filter.operation, pageSize),
+    placeholderData: keepPreviousData,
     queryFn: async () =>
       transactionService.getAll(filter.type, filter.operation, pageSize),
   });
+  const refreshControl = usePullRefresh(transactionsQuery);
 
   const transactions = transactionsQuery.data?.content ?? [];
   const hasNext = transactionsQuery.data?.hasNext ?? false;
@@ -104,10 +108,10 @@ export default function TransactionsScreen() {
         })}
       </View>
 
-      {transactionsQuery.isLoading ? (
-        <LoadingView />
-      ) : transactionsQuery.isError ? (
-        <ErrorView onRetry={() => transactionsQuery.refetch()} />
+      {transactions.length === 0 && transactionsQuery.isError ? (
+        <ErrorView error={transactionsQuery.error} onRetry={() => transactionsQuery.refetch()} />
+      ) : transactionsQuery.isLoading ? (
+        <ListSkeleton rows={4} avatar={false} />
       ) : transactions.length === 0 ? (
         <EmptyState
           icon="receipt-outline"
@@ -118,6 +122,7 @@ export default function TransactionsScreen() {
         <FlatList
           data={transactions}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           showsVerticalScrollIndicator={false}
@@ -156,11 +161,12 @@ export default function TransactionsScreen() {
             );
           }}
           ListFooterComponent={
-            hasNext && transactionsQuery.isFetching ? (
-              <Text style={[styles.loadingMore, type.bodySmall]}>
-                Đang tải...
-              </Text>
-            ) : undefined
+            <ListFooter
+              loading={transactionsQuery.isFetching}
+              error={transactions.length > 0 ? transactionsQuery.error : undefined}
+              end={!hasNext}
+              onRetry={() => transactionsQuery.refetch()}
+            />
           }
         />
       )}
@@ -213,7 +219,9 @@ const styles = StyleSheet.create({
   rowTitle: { flex: 1, minWidth: 0, color: colors.text },
   rowDate: { color: colors.textMuted, maxWidth: '42%', textAlign: 'right' },
   amount: { color: colors.success, textAlign: 'right' },
-  amountSub: { color: colors.text },
+  // Money leaving the wallet is danger, money arriving is success: the contract forbids using the
+  // brand or a neutral ink for either, and a "−" glyph alone is not a signal people can read at a glance.
+  amountSub: { color: colors.danger },
   loadingMore: {
     color: colors.textMuted,
     textAlign: 'center',

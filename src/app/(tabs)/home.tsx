@@ -139,6 +139,7 @@ export default function HomeScreen() {
 
           {discoveryFailed ? (
             <ErrorView
+              error={newAccountsQuery.error ?? sameHobbiesQuery.error ?? topRatingQuery.error}
               message="Không tải được danh sách người chơi. Kiểm tra kết nối rồi thử lại."
               onRetry={() => void refreshAll()}
             />

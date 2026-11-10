@@ -75,6 +75,9 @@ export default function PersonalScreen() {
   );
 
   const wallet = balanceQuery.data ?? user?.userBalance;
+  // A wallet that has not arrived is not a wallet with zero in it. Printing "0 ₫" while the first
+  // request is still in flight is how a money screen tells a lie for a second on every cold start.
+  const balanceKnown = wallet !== undefined;
   const balance = wallet?.balance ?? 0;
   const activeBalance = wallet?.activeBalance ?? 0;
   // The summary adds the two together, so the waiting half is the difference.
@@ -145,7 +148,7 @@ export default function PersonalScreen() {
               <Text style={styles.walletLabel}>Số dư trong ví</Text>
               <View style={styles.balanceRow}>
                 <Text style={styles.balance} numberOfLines={1}>
-                  {formatVnd(balance)}
+                  {balanceKnown ? formatVnd(balance) : '—'}
                 </Text>
                 <Pressable
                   hitSlop={hitSlop.md}
@@ -167,12 +170,14 @@ export default function PersonalScreen() {
                 </Pressable>
               </View>
               <Text style={styles.availableText}>
-                Khả dụng: <Text style={styles.activeBalanceValue}>{formatVnd(activeBalance)}</Text>
+                Khả dụng: <Text style={styles.activeBalanceValue}>
+                  {balanceKnown ? formatVnd(activeBalance) : '—'}
+                </Text>
               </Text>
               <Pressable
                 onPress={() => router.push('/unactive-balance')}
                 accessibilityRole="button"
-                accessibilityLabel={`Xem tiền đang chờ về ví, ${formatVnd(pendingBalance)}`}
+                accessibilityLabel={`Xem tiền đang chờ về ví, ${balanceKnown ? formatVnd(pendingBalance) : 'chưa xác định'}`}
                 hitSlop={hitSlop.sm}
                 style={({ pressed }) => [
                   styles.activeBalanceRow,
@@ -182,7 +187,7 @@ export default function PersonalScreen() {
                 <Text style={styles.activeBalance}>
                   Đang chờ về ví:{' '}
                   <Text style={styles.activeBalanceValue}>
-                    {formatVnd(pendingBalance)}
+                    {balanceKnown ? formatVnd(pendingBalance) : '—'}
                   </Text>
                 </Text>
                 <Ionicons

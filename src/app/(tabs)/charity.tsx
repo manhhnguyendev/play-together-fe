@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
@@ -13,7 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { charityService } from '@/api/services/content';
 import type { CharityModel } from '@/api/types';
-import { EmptyState, ErrorView, LoadingView } from '@/components/ui';
+import { EmptyState, ErrorView, ListSkeleton } from '@/components/ui';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
@@ -38,6 +39,7 @@ export default function CharityScreen() {
 
   const charitiesQuery = useQuery({
     queryKey: queryKeys.charities(searchTerm, pageSize),
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       if (searchTerm) {
         return charityService.search(searchTerm);
@@ -45,6 +47,8 @@ export default function CharityScreen() {
       return charityService.getAll(pageSize);
     },
   });
+
+  const refreshControl = usePullRefresh(charitiesQuery);
 
   const charities = charitiesQuery.data?.content ?? [];
   const hasNext = searchTerm ? false : (charitiesQuery.data?.hasNext ?? false);
@@ -104,9 +108,9 @@ export default function CharityScreen() {
       </View>
 
       {charitiesQuery.isLoading ? (
-        <LoadingView />
+        <ListSkeleton rows={4} />
       ) : charitiesQuery.isError ? (
-        <ErrorView onRetry={() => charitiesQuery.refetch()} />
+        <ErrorView error={charitiesQuery.error} onRetry={() => charitiesQuery.refetch()} />
       ) : charities.length === 0 ? (
         <EmptyState
           icon="gift-outline"
@@ -117,6 +121,7 @@ export default function CharityScreen() {
         <FlatList
           data={charities}
           keyExtractor={(item) => item.id}
+          refreshControl={refreshControl}
           style={contentStyle}
           contentContainerStyle={[styles.list, { paddingHorizontal: gutter }]}
           keyboardShouldPersistTaps="handled"

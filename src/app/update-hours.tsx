@@ -13,8 +13,8 @@ import { datingService } from '@/api/services/catalog';
 import type { OnlineHourModel } from '@/api/types';
 import {
   AppBar,
+  DetailSkeleton,
   ErrorView,
-  LoadingView,
   useToast,
 } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
@@ -66,9 +66,9 @@ export default function UpdateHoursScreen() {
       />
 
       {datingsQuery.isLoading ? (
-        <LoadingView />
+        <DetailSkeleton />
       ) : datingsQuery.isError ? (
-        <ErrorView onRetry={() => datingsQuery.refetch()} />
+        <ErrorView error={datingsQuery.error} onRetry={() => datingsQuery.refetch()} />
       ) : (
         <ScrollView
           style={contentStyle}

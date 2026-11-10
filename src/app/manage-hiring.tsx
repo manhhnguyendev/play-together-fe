@@ -18,9 +18,10 @@ import {
   AppBar,
   Button,
   Chip,
+  DetailSkeleton,
   ErrorView,
+  InlineError,
   FLOAT_BAND_STYLE,
-  LoadingView,
   SectionHeader,
   TextField,
   useToast,
@@ -96,8 +97,11 @@ export default function ManageHiringScreen() {
   );
 
   const togglePlayer = async (value: boolean) => {
-    if (games.length === 0) {
-      toast.show('Thêm kỹ năng để cập nhật trạng thái', 'error');
+    // Only refuse when the skills list is known to be empty. While the query is in flight `games`
+    // is [] too, and a switch that answers "add skills first" to a tap made during the first second
+    // reads as a broken control rather than an unfinished request.
+    if (games.length === 0 && !gamesQuery.isLoading) {
+      toast.show('Thêm kỹ năng để bật nhận yêu cầu thuê', 'error');
       return;
     }
     const previous = isPlayer;
@@ -171,7 +175,7 @@ export default function ManageHiringScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Quản lý nhận thuê" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }
@@ -180,7 +184,7 @@ export default function ManageHiringScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Quản lý nhận thuê" />
-        <ErrorView onRetry={() => serviceQuery.refetch()} />
+        <ErrorView error={serviceQuery.error} onRetry={() => serviceQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -295,7 +299,9 @@ export default function ManageHiringScreen() {
                 actionLabel="Chỉnh sửa"
                 onAction={() => router.push('/update-skills')}
               />
-              {gamesQuery.isLoading ? (
+              {gamesQuery.isError ? (
+                <InlineError error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} />
+              ) : gamesQuery.isLoading ? (
                 <Text style={styles.empty}>Đang tải...</Text>
               ) : games.length === 0 ? (
                 <Text style={styles.empty}>Chưa cập nhật kỹ năng</Text>

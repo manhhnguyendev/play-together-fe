@@ -19,9 +19,10 @@ import { StatusText } from '@/components/players/StatusText';
 import {
   AppBar,
   Button,
+  DetailSkeleton,
   EmptyState,
   ErrorView,
-  LoadingView,
+  InlineError,
   SectionHeader,
   useToast,
 } from '@/components/ui';
@@ -93,7 +94,7 @@ export default function PlayerProfileScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Hồ sơ người chơi" />
-        <LoadingView />
+        <DetailSkeleton />
       </SafeAreaView>
     );
   }
@@ -102,7 +103,7 @@ export default function PlayerProfileScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Hồ sơ người chơi" />
-        <ErrorView onRetry={() => playerQuery.refetch()} />
+        <ErrorView error={playerQuery.error} onRetry={() => playerQuery.refetch()} />
       </SafeAreaView>
     );
   }
@@ -312,7 +313,9 @@ export default function PlayerProfileScreen() {
           </Section>
 
           <Section title="Kỹ năng" icon="game-controller-outline">
-            {gamesQuery.isLoading ? (
+            {gamesQuery.isError ? (
+              <InlineError error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} />
+            ) : gamesQuery.isLoading ? (
               <Text style={styles.emptyText}>Đang tải...</Text>
             ) : games.length === 0 ? (
               <Text style={styles.emptyText}>Chưa cập nhật kỹ năng</Text>
@@ -332,7 +335,13 @@ export default function PlayerProfileScreen() {
           </Section>
 
           <Section title="Giờ online" icon="time-outline">
-            {datingsQuery.isLoading ? (
+            {datingsQuery.isError ? (
+              <InlineError
+                error={datingsQuery.error}
+                message="Không tải được giờ online của người chơi này."
+                onRetry={() => datingsQuery.refetch()}
+              />
+            ) : datingsQuery.isLoading ? (
               <Text style={styles.emptyText}>Đang tải...</Text>
             ) : (
               <View style={styles.hoursList}>

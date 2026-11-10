@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { gameService } from '@/api/services/catalog';
-import { AppBar, Button, Checkbox, LoadingView } from '@/components/ui';
+import { AppBar, Button, Checkbox, ListSkeleton } from '@/components/ui';
 import {
   DEFAULT_FILTERS,
   useDiscoveryFilter,
@@ -276,7 +276,7 @@ export default function FilterScreen() {
 
           <SectionLabel>Chọn các tựa game bạn muốn tìm</SectionLabel>
           {gamesQuery.isLoading ? (
-            <LoadingView label="Đang tải danh sách game..." />
+            <ListSkeleton rows={4} avatar={false} />
           ) : gamesQuery.isError && (gamesQuery.data ?? []).length === 0 ? (
             <View style={styles.gamesError}>
               <Text style={styles.gamesErrorText}>

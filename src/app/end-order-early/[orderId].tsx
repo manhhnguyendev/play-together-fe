@@ -8,25 +8,28 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
 import {
   AppBar,
   Button,
   DetailSkeleton,
+  EmptyState,
   ErrorView,
   SectionHeader,
+  TextField,
   useToast,
 } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField } from '@/lib/formValidators';
 import { formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
@@ -45,13 +48,16 @@ export default function EndOrderEarlyScreen() {
   const router = useAppRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { gutter, contentStyle } = useResponsive();
+  const { gutter, contentStyle, type } = useResponsive();
   const params = useLocalSearchParams<{ orderId?: string }>();
   const orderId = typeof params.orderId === 'string' ? params.orderId : '';
   const currentUser = useAuthStore((state) => state.user);
 
   const [selected, setSelected] = useState<string | null>(null);
   const [customReason, setCustomReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [customReasonError, setCustomReasonError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const orderQuery = useQuery({
     queryKey: queryKeys.order(orderId),
@@ -69,14 +75,56 @@ export default function EndOrderEarlyScreen() {
         params: { orderId: updated.id },
       });
     },
-    onError: () =>
-      toast.show(
-        'Bạn chỉ có thể kết thúc sau khi hoàn thành 1/10 thời gian thuê',
-        'error',
-      ),
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'early_end_too_soon' ||
+          error.code === 'invalid_order_state')
+      ) {
+        toast.show(error.message, 'error');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, ['reason']);
+        if (field && selected === OTHER_REASON) {
+          setCustomReasonError('Lý do không được dài quá 500 ký tự');
+        } else if (field) {
+          setReasonError('Lý do đã chọn chưa hợp lệ.');
+        } else {
+          setSubmitError(
+            error.message || 'Thông tin kết thúc sớm chưa hợp lệ.',
+          );
+        }
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Không thể kết thúc lượt thuê.',
+          'error',
+        );
+      }
+    },
   });
 
-  if (!orderId || orderQuery.isError) {
+  if (!orderId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Kết thúc thuê sớm" />
+        <EmptyState
+          icon="time-outline"
+          title="Không xác định được lượt thuê"
+          description="Đường dẫn thiếu mã lượt thuê, nên không thể gửi yêu cầu kết thúc sớm."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (orderQuery.isError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Kết thúc thuê sớm" />
@@ -100,13 +148,19 @@ export default function EndOrderEarlyScreen() {
   const right = isHirer ? order.toUser : order.user;
 
   const submit = () => {
-    const reason =
-      selected === OTHER_REASON ? customReason.trim() : (selected ?? '');
-    if (!reason) {
-      toast.show('Vui lòng nhập lý do!', 'error');
-      return;
-    }
-    finishMutation.mutate(reason);
+    const isOther = selected === OTHER_REASON;
+    const missingSelection = selected === null
+      ? 'Vui lòng chọn một lý do'
+      : null;
+    const missingCustom = isOther && !customReason.trim()
+      ? 'Vui lòng nhập lý do khác'
+      : null;
+    setReasonError(missingSelection);
+    setCustomReasonError(missingCustom);
+    setSubmitError(null);
+    if (missingSelection || missingCustom) return;
+
+    finishMutation.mutate(isOther ? customReason.trim() : selected!);
   };
 
   return (
@@ -136,30 +190,58 @@ export default function EndOrderEarlyScreen() {
 
             <View style={styles.card}>
               <SectionHeader title="Lý do kết thúc sớm" icon="help-circle-outline" />
-              <View style={styles.reasons}>
+              <View
+                style={styles.reasons}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Lý do kết thúc sớm"
+              >
                 {REASONS.map((reason) => (
                   <ReasonRow
                     key={reason}
                     label={reason}
                     selected={selected === reason}
-                    onPress={() => setSelected(reason)}
+                    onPress={() => {
+                      setSelected(reason);
+                      setSubmitError(null);
+                      if (reasonError) setReasonError(null);
+                      if (customReasonError) setCustomReasonError(null);
+                    }}
                   />
                 ))}
                 <ReasonRow
                   label="Lý do khác"
                   selected={selected === OTHER_REASON}
-                  onPress={() => setSelected(OTHER_REASON)}
+                  onPress={() => {
+                    setSelected(OTHER_REASON);
+                    setSubmitError(null);
+                    if (reasonError) setReasonError(null);
+                  }}
                 />
                 {selected === OTHER_REASON ? (
-                  <TextInput
+                  <TextField
+                    variant="floating"
+                    label="Lý do"
                     value={customReason}
-                    onChangeText={setCustomReason}
+                    onChangeText={(value) => {
+                      setCustomReason(value);
+                      setSubmitError(null);
+                      if (customReasonError) setCustomReasonError(null);
+                    }}
+                    error={customReasonError}
                     placeholder="Nhập lý do của bạn"
-                    placeholderTextColor={colors.textFaint}
-                    accessibilityLabel="Lý do khác"
-                    style={styles.input}
+                    multiline
                     maxLength={500}
                   />
+                ) : null}
+                {reasonError ? (
+                  <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                    {reasonError}
+                  </Text>
+                ) : null}
+                {submitError ? (
+                  <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                    {submitError}
+                  </Text>
                 ) : null}
               </View>
             </View>
@@ -203,7 +285,8 @@ function ReasonRow({
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={onPress}
       style={({ pressed }) => [
         styles.reasonRow,
@@ -284,6 +367,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   reasonLabelActive: { fontFamily: fonts.semibold, color: colors.primaryInk },
+  fieldError: { color: colors.danger },
   input: {
     marginTop: spacing.xs,
     marginLeft: spacing.xs,

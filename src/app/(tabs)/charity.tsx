@@ -25,7 +25,10 @@ import {
   hitSlop,
   radius,
   shadow,
-  spacing, type } from '@/theme';
+  spacing,
+  touchTarget,
+  type,
+} from '@/theme';
 
 const LOGO = require('../../../assets/images/logo_v2_mark.png');
 
@@ -93,6 +96,7 @@ export default function CharityScreen() {
                   hitSlop={hitSlop.md}
                   accessibilityRole="button"
                   accessibilityLabel="Xoá từ khoá"
+                  style={styles.clearSearch}
                   onPress={() => {
                     setSearchInput('');
                     setSearchTerm('');
@@ -153,6 +157,8 @@ function CharityCard({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Xem tổ chức ${charity.organizationName}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -210,10 +216,17 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minWidth: 0,
+    height: '100%',
     fontFamily: fonts.regular,
     fontSize: type.body.fontSize,
     color: colors.text,
     paddingVertical: 0,
+  },
+  clearSearch: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   list: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
   card: {

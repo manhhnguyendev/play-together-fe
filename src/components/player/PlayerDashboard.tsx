@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import type { OrderModel } from '@/api/types';
 import { ratingService } from '@/api/services/content';
 import { orderService } from '@/api/services/orders';
@@ -20,7 +21,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, radius, spacing, type } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 /**
  * The player's half of the home tab. A Player spends the app answering requests,
@@ -38,6 +39,7 @@ export function PlayerDashboard() {
   const userId = user?.id ?? '';
   const isPlayer = Boolean(user?.isPlayer);
   const [enabling, setEnabling] = useState(false);
+  const [enableError, setEnableError] = useState<string | null>(null);
 
   // Booked and live sessions stay visible while player mode is off — the API
   // does not cancel them, and a paused player still owes those hours. Everything
@@ -87,14 +89,27 @@ export function PlayerDashboard() {
   const ratings = ratingsQuery.data?.content ?? [];
 
   const enablePlayerMode = async () => {
+    setEnableError(null);
     setEnabling(true);
     try {
       await userService.updateIsPlayer({ isPlayer: true });
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Không bật được nhận thuê',
-        'error',
-      );
+      if (
+        error instanceof ApiError &&
+        (error.code === 'player_mode_requirements' || error.status === 422)
+      ) {
+        setEnableError(
+          error.message ||
+            'Cần có ít nhất một kỹ năng trước khi bật nhận yêu cầu thuê.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Không bật được nhận thuê',
+          'error',
+        );
+      }
       setEnabling(false);
       return;
     }
@@ -135,7 +150,7 @@ export function PlayerDashboard() {
             order.timeStart ? formatDateTime(order.timeStart) : 'chưa hẹn giờ'
           }`
         }
-        onPress={(order) => router.push(`/history/${order.id}`)}
+        onPress={(order) => router.push(`/end-order/${order.id}`)}
       />
     ) : null;
 
@@ -172,7 +187,7 @@ export function PlayerDashboard() {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.headActionText}>Quản lý</Text>
+              <Text style={styles.headActionText} numberOfLines={1}>Quản lý</Text>
               <Ionicons
                 name="chevron-forward"
                 size={15}
@@ -185,6 +200,21 @@ export function PlayerDashboard() {
             Khi đang tắt, bạn không nhận đơn mới và cũng không đi thuê được. Ca
             đã hẹn vẫn còn hiệu lực.
           </Text>
+
+          {enableError ? (
+            <View style={styles.enableError}>
+              <Text style={styles.enableErrorText} accessibilityRole="alert">
+                {enableError}
+              </Text>
+              <Button
+                label="Thêm kỹ năng"
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                onPress={() => router.push('/update-skills')}
+              />
+            </View>
+          ) : null}
 
           {scheduledQuery.isError || liveQuery.isError ? (
             <Pressable
@@ -286,7 +316,7 @@ export function PlayerDashboard() {
         onRetry={() => void requestsQuery.refetch()}
         onSeeAll={() => router.push('/history')}
         metaOf={(order) =>
-          `${order.totalTimes} giờ · ${formatVnd(order.finalPrices)}${
+          `${order.totalTimes} giờ · Dự kiến nhận ${formatVnd(order.finalPrices)}${
             order.processExpired
               ? ` · trả lời trước ${formatDateTime(order.processExpired)}`
               : ''
@@ -395,7 +425,7 @@ function SummaryCard({
           onPress={onManage}
           style={({ pressed }) => [styles.headAction, pressed && styles.pressed]}
         >
-          <Text style={styles.headActionText}>Quản lý</Text>
+          <Text style={styles.headActionText} numberOfLines={1}>Quản lý</Text>
           <Ionicons name="chevron-forward" size={15} color={colors.primaryAction} />
         </Pressable>
       </View>
@@ -446,7 +476,7 @@ function SummaryCard({
         onPress={onPending}
         style={({ pressed }) => [styles.footRow, pressed && styles.pressed]}
       >
-        <Text style={styles.footText}>
+        <Text style={styles.footText} numberOfLines={2}>
           {pendingFailed
             ? 'Không tải được số dư chờ về ví.'
             : pendingCount > 0
@@ -521,13 +551,14 @@ function WorkList({
         <View style={styles.errorRow}>
           <Text style={styles.errorText}>Không tải được mục này.</Text>
           {onRetry ? (
-            <Text
+            <Pressable
               accessibilityRole="button"
-              style={styles.errorAction}
+              accessibilityLabel="Thử tải lại mục này"
               onPress={onRetry}
+              style={({ pressed }) => [styles.errorAction, pressed && styles.pressed]}
             >
-              Thử lại
-            </Text>
+              <Text style={styles.errorActionText}>Thử lại</Text>
+            </Pressable>
           ) : null}
         </View>
       ) : loading ? (
@@ -600,7 +631,12 @@ const styles = StyleSheet.create({
     lineHeight: type.caption.lineHeight,
     color: colors.textSecondary,
   },
-  headAction: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  headAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    minHeight: touchTarget,
+  },
   headActionText: {
     fontFamily: fonts.medium,
     fontSize: type.bodySmall.fontSize,
@@ -612,7 +648,19 @@ const styles = StyleSheet.create({
     lineHeight: type.bodySmall.lineHeight,
     color: colors.textSecondary,
   },
-  pausedRetry: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  enableError: { gap: spacing.sm, alignItems: 'flex-start' },
+  enableErrorText: {
+    fontFamily: fonts.medium,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.danger,
+  },
+  pausedRetry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: touchTarget,
+  },
   pausedRetryText: {
     flex: 1,
     minWidth: 0,
@@ -654,7 +702,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    minHeight: 34,
+    minHeight: touchTarget,
   },
   footText: {
     flex: 1,
@@ -738,6 +786,11 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   errorAction: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  errorActionText: {
     fontFamily: fonts.semibold,
     fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,

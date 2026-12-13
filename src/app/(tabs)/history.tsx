@@ -18,7 +18,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { openOrderById } from '@/navigation/deepLink';
 import { useAuthStore } from '@/store/auth';
-import { colors, control, fonts, radius, spacing, type } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 type HistoryTab = 'created' | 'received';
 
@@ -61,7 +61,7 @@ export default function HistoryScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScreenHeader title="Lịch sử hoạt động" subtitle="Đơn đã và đang diễn ra" />
 
-      <View style={styles.tabs}>
+      <View accessibilityRole="tablist" style={styles.tabs}>
         <TabButton
           label="Đi thuê"
           active={tab === 'created'}
@@ -152,10 +152,15 @@ function TabButton({
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
+      accessibilityLabel={label}
       accessibilityState={{ selected: active }}
+      aria-selected={active}
       style={({ pressed }) => [styles.tab, pressed && { opacity: 0.7 }]}
     >
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+      <Text
+        style={[styles.tabLabel, active && styles.tabLabelActive]}
+        numberOfLines={1}
+      >
         {label}
       </Text>
       <View style={[styles.tabIndicator, active && styles.tabIndicatorActive]} />
@@ -175,7 +180,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: control.buttonSm,
+    minHeight: touchTarget,
     paddingTop: spacing.xs,
   },
   tabLabel: {

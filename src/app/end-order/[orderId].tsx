@@ -7,11 +7,13 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
+import { OrderMoneySummary } from '@/components/orders/OrderMoneySummary';
 import { CancelOrderDialog } from '@/components/orders/CancelOrderDialog';
 import { RatingSheet } from '@/components/orders/RatingSheet';
-import { AppBar, Button, DetailSkeleton, ErrorView, useToast } from '@/components/ui';
+import { AppBar, Button, DetailSkeleton, EmptyState, ErrorView, useToast } from '@/components/ui';
 import {
   endOrderStatusLabel,
   isAwaitingReconciliation,
@@ -19,7 +21,6 @@ import {
   isFeedbackOpenOrder,
   isLiveSession,
   orderGameNames,
-  orderHirerFinalPrice,
   orderStatusColor,
   reconciliationDeadline,
 } from '@/features/orders/status';
@@ -29,7 +30,6 @@ import { useResponsive } from '@/hooks/useResponsive';
 import {
   formatCountdown,
   formatDateTime,
-  formatVnd,
   isEmptyDate,
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
@@ -61,6 +61,7 @@ export default function EndOrderScreen() {
   const deadline = order ? reconciliationDeadline(order) : null;
   const secondsToPayout = useCountdown(confirmable ? deadline : null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [ratingOpen, setRatingOpen] = useState(false);
 
   const confirmMutation = useMutation({
@@ -72,13 +73,40 @@ export default function EndOrderScreen() {
   const cancelMutation = useMutation({
     mutationFn: (reason: string) => orderService.cancel(order!.id, { reason }),
     onSuccess: () => {
+      setCancelError(null);
       setCancelOpen(false);
       return orderQuery.refetch();
     },
-    onError: () => toast.show('Chưa hủy được lịch hẹn này', 'error'),
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        setCancelError(error.message || 'Lý do hủy chưa hợp lệ.');
+        return;
+      }
+      toast.show('Chưa hủy được lịch hẹn này', 'error');
+    },
   });
 
-  if (!orderId || orderQuery.isError) {
+  if (!orderId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Chi tiết thuê" />
+        <EmptyState
+          icon="receipt-outline"
+          title="Không xác định được lượt thuê"
+          description="Đường dẫn thiếu mã lượt thuê, nên màn này không có dữ liệu để tải."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (orderQuery.isError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Chi tiết thuê" />
@@ -179,7 +207,9 @@ export default function EndOrderScreen() {
                     color={colors.warning}
                   />
                   <Text style={styles.reconcileCountdown}>
-                    Tự động thanh toán sau {formatCountdown(secondsToPayout)}
+                    {secondsToPayout > 0
+                      ? `Tự động thanh toán sau ${formatCountdown(secondsToPayout)}`
+                      : 'Đã hết hạn đối soát, hệ thống đang cập nhật'}
                   </Text>
                 </View>
               ) : null}
@@ -202,28 +232,11 @@ export default function EndOrderScreen() {
 
           <View style={styles.card}>
             <Row label="Thời lượng thuê" value={`${order.totalTimes} giờ`} />
-            {isHirer ? (
-              <>
-                <Divider />
-                <Row label="Chi phí dự kiến" value={formatVnd(order.totalPrices)} />
-                <Row
-                  label="Chi phí cuối cùng"
-                  value={formatVnd(orderHirerFinalPrice(order))}
-                  emphasis
-                />
-              </>
-            ) : null}
-            {isPlayer ? (
-              <>
-                <Divider />
-                <Row label="Số tiền dự kiến" value={formatVnd(order.totalPrices)} />
-                <Row
-                  label="Số tiền nhận được"
-                  value={formatVnd(order.finalPrices)}
-                  emphasis
-                />
-              </>
-            ) : null}
+            <Divider />
+            <OrderMoneySummary
+              order={order}
+              role={isHirer ? 'hirer' : 'player'}
+            />
             <Divider />
             {hasStarted ? (
               <>
@@ -296,7 +309,6 @@ export default function EndOrderScreen() {
                     label="Xác nhận hoàn thành"
                     size="md"
                     loading={confirmMutation.isPending}
-                    disabled={confirmMutation.isPending}
                     onPress={() => confirmMutation.mutate()}
                   />
                 </View>
@@ -309,7 +321,10 @@ export default function EndOrderScreen() {
                       label="Hủy lịch hẹn"
                       variant="danger"
                       size="md"
-                      onPress={() => setCancelOpen(true)}
+                      onPress={() => {
+                      setCancelError(null);
+                      setCancelOpen(true);
+                    }}
                     />
                   </View>
                 ) : null}
@@ -341,8 +356,16 @@ export default function EndOrderScreen() {
         title="Hủy lịch hẹn này?"
         placeholder="Lý do (không bắt buộc)"
         loading={cancelMutation.isPending}
-        onDismiss={() => setCancelOpen(false)}
-        onConfirm={(reason) => cancelMutation.mutate(reason)}
+        error={cancelError}
+        onChangeText={() => setCancelError(null)}
+        onDismiss={() => {
+          setCancelError(null);
+          setCancelOpen(false);
+        }}
+        onConfirm={(reason) => {
+          setCancelError(null);
+          cancelMutation.mutate(reason);
+        }}
       />
 
       <RatingSheet
@@ -369,8 +392,13 @@ function Row({
 }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={[styles.rowValue, emphasis && styles.rowEmphasis]}>
+      <Text style={styles.rowLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        style={[styles.rowValue, emphasis && styles.rowEmphasis]}
+        numberOfLines={1}
+      >
         {value}
       </Text>
     </View>

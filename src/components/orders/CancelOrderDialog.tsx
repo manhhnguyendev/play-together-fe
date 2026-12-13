@@ -16,6 +16,8 @@ interface CancelOrderDialogProps {
   title: string;
   placeholder?: string;
   loading?: boolean;
+  error?: string | null;
+  onChangeText?: (value: string) => void;
   onDismiss: () => void;
   onConfirm: (reason: string) => void;
 }
@@ -25,6 +27,8 @@ export function CancelOrderDialog({
   title,
   placeholder = 'Nhập lý do',
   loading = false,
+  error,
+  onChangeText,
   onDismiss,
   onConfirm,
 }: CancelOrderDialogProps) {
@@ -37,7 +41,6 @@ export function CancelOrderDialog({
 
   const confirm = () => {
     const value = reason.trim();
-    setReason('');
     onConfirm(value);
   };
 
@@ -46,7 +49,7 @@ export function CancelOrderDialog({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onDismiss}
+      onRequestClose={close}
     >
       <KeyboardAvoidingView
         style={styles.backdrop}
@@ -66,10 +69,14 @@ export function CancelOrderDialog({
             variant="floating"
             label="Lý do"
             value={reason}
-            onChangeText={setReason}
+            onChangeText={(value) => {
+              setReason(value);
+              onChangeText?.(value);
+            }}
             placeholder={placeholder}
             maxLength={500}
             multiline
+            error={error}
           />
           <View style={styles.actions}>
             <Button

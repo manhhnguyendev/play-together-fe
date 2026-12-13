@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { ratingService, reportService } from '@/api/services/content';
 import { orderService } from '@/api/services/orders';
 import {
@@ -18,12 +19,14 @@ import {
   Avatar,
   Button,
   DetailSkeleton,
+  EmptyState,
   ErrorView,
   TextField,
   useToast,
 } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField, reportReasonError } from '@/lib/formValidators';
 import { queryKeys } from '@/lib/queryKeys';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
@@ -68,6 +71,9 @@ export default function ReportScreen() {
   const currentUser = useAuthStore((state) => state.user);
   const [selected, setSelected] = useState<string | null>(null);
   const [customReason, setCustomReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [customReasonError, setCustomReasonError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const reasons = kind === 'order' ? ORDER_REASONS : RATING_REASONS;
 
@@ -92,16 +98,54 @@ export default function ReportScreen() {
       if (kind === 'order') router.replace('/(tabs)/history');
       else router.back();
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(
+          error,
+          kind === 'order' ? ['message'] : ['reason'],
+        );
+        setFormError(null);
+        if (field) {
+          if (selected === OTHER_REASON) {
+            setCustomReasonError('Lý do cần từ 5 đến 500 ký tự');
+          } else {
+            setReasonError('Lý do báo cáo cần từ 5 đến 500 ký tự');
+          }
+        } else {
+          setFormError(error.message || 'Nội dung báo cáo chưa hợp lệ.');
+        }
+        return;
+      }
       toast.show(
         error instanceof Error && error.message
           ? error.message
           : 'Không thể gửi báo cáo.',
         'error',
-      ),
+      );
+    },
   });
 
-  if (!targetId || (kind === 'order' && orderQuery.isError)) {
+  if (!targetId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title={kind === 'order' ? 'Tố cáo' : 'Báo cáo đánh giá'} />
+        <EmptyState
+          icon="warning-outline"
+          title="Không xác định được nội dung cần báo cáo"
+          description="Đường dẫn thiếu mã đơn hoặc mã đánh giá."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (kind === 'order' && orderQuery.isError) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <AppBar title="Tố cáo" />
@@ -124,13 +168,17 @@ export default function ReportScreen() {
     order?.user?.id === currentUser?.id ? order?.toUser : order?.user;
 
   const submit = () => {
-    const reason =
-      selected === OTHER_REASON ? customReason.trim() : (selected ?? '');
-    if (!reason) {
-      toast.show('Vui lòng chọn lý do!', 'error');
-      return;
-    }
-    reportMutation.mutate(reason);
+    const isOther = selected === OTHER_REASON;
+    const missingSelection = selected === null
+      ? 'Vui lòng chọn một lý do'
+      : null;
+    const missingCustom = isOther ? reportReasonError(customReason) : null;
+    setReasonError(missingSelection);
+    setCustomReasonError(missingCustom);
+    setFormError(null);
+    if (missingSelection || missingCustom) return;
+
+    reportMutation.mutate(isOther ? customReason.trim() : selected!);
   };
 
   return (
@@ -169,30 +217,59 @@ export default function ReportScreen() {
               </View>
             )}
 
-            <View style={styles.card} accessibilityRole="radiogroup">
+            <View
+              style={styles.card}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Lý do báo cáo"
+            >
               {reasons.map((reason) => (
                 <ReasonRow
                   key={reason}
                   label={reason}
                   selected={selected === reason}
-                  onPress={() => setSelected(reason)}
+                  onPress={() => {
+                    setSelected(reason);
+                    setFormError(null);
+                    if (reasonError) setReasonError(null);
+                    if (customReasonError) setCustomReasonError(null);
+                  }}
                 />
               ))}
               <ReasonRow
                 label="Lý do khác"
                 selected={selected === OTHER_REASON}
-                onPress={() => setSelected(OTHER_REASON)}
+                onPress={() => {
+                  setSelected(OTHER_REASON);
+                  setFormError(null);
+                  if (reasonError) setReasonError(null);
+                  if (customReasonError) setCustomReasonError(null);
+                }}
               />
               {selected === OTHER_REASON ? (
                 <TextField
                   variant="floating"
                   label="Lý do"
                   value={customReason}
-                  onChangeText={setCustomReason}
+                  onChangeText={(value) => {
+                    setCustomReason(value);
+                    setFormError(null);
+                    if (customReasonError) setCustomReasonError(null);
+                  }}
+                  error={customReasonError}
                   containerStyle={styles.customReasonField}
                   multiline
                   maxLength={MAX_MESSAGE_LENGTH}
                 />
+              ) : null}
+              {reasonError ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  {reasonError}
+                </Text>
+              ) : null}
+              {formError ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  {formError}
+                </Text>
               ) : null}
             </View>
           </View>
@@ -232,7 +309,8 @@ function ReasonRow({
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       hitSlop={hitSlop.sm}
       onPress={onPress}
       style={({ pressed }) => [
@@ -321,6 +399,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: colors.text,
   },
+  fieldError: { color: colors.danger },
   /**
    * No horizontal margin: the box then spans exactly the width of a reason row,
    * so its edges sit on the same two lines as the tinted "Lý do khác" band.

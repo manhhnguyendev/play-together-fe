@@ -55,6 +55,7 @@ export default function PlayerProfileScreen() {
   const currentUser = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [hireError, setHireError] = useState<string | null>(null);
 
   const toggleBlock = useMutation({
     mutationFn: (blocked: boolean) =>
@@ -90,6 +91,21 @@ export default function PlayerProfileScreen() {
     queryFn: async () => (await datingService.getAll(playerId)).content,
   });
 
+  if (!playerId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Hồ sơ người chơi" />
+        <EmptyState
+          icon="person-outline"
+          title="Không xác định được người chơi"
+          description="Đường dẫn thiếu mã người chơi, nên hồ sơ không có dữ liệu để tải."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
+
   if (playerQuery.isLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -120,26 +136,29 @@ export default function PlayerProfileScreen() {
 
   const handleHire = () => {
     if (!currentUser) return;
+    setHireError(null);
     if (player.id === currentUser.id) {
-      toast.show('Bạn không thể thuê chính mình!', 'error');
+      setHireError('Bạn không thể thuê chính mình.');
       return;
     }
     if (player.isBlockedByMe) {
-      toast.show('Bạn đã chặn người này, hãy bỏ chặn để thuê', 'error');
+      setHireError(
+        'Bạn đã chặn người này. Dùng nút Bỏ chặn trong mục Kiểm soát rồi thử lại.',
+      );
       return;
     }
     if (currentUser.isPlayer) {
-      toast.show(
-        'Bạn không thể thuê! Vui lòng tắt nhận thuê để thực hiện',
-        'error',
+      setHireError(
+        'Bạn đang nhận yêu cầu thuê. Tắt nhận thuê trong mục Quản lý nhận thuê rồi thử lại.',
       );
       return;
     }
+    if (!player.isPlayer) {
+      setHireError('Người chơi hiện không nhận thuê.');
+      return;
+    }
     if (isPlayerBusy(player.status)) {
-      toast.show(
-        'Bạn không thể thuê! Người chơi hiện đang bận, vui lòng thuê lại sau',
-        'error',
-      );
+      setHireError('Người chơi hiện đang bận. Vui lòng thuê lại sau.');
       return;
     }
     router.push({
@@ -396,21 +415,23 @@ export default function PlayerProfileScreen() {
       >
         <View style={[styles.footerRow, contentStyle]}>
           <View style={styles.priceBlock}>
-            <Text style={styles.price}>
+            <Text style={styles.price} numberOfLines={1}>
               {formatNumber(player.pricePerHour)}đ
               <Text style={styles.priceUnit}>/h</Text>
             </Text>
-            <Text style={styles.footerHint}>Giá thuê mỗi giờ</Text>
+            <Text style={styles.footerHint} numberOfLines={1}>
+              Giá thuê mỗi giờ
+            </Text>
           </View>
           <View style={styles.hireButton}>
             <Button
               label="Thuê"
               size="md"
               onPress={handleHire}
-              disabled={!player.isPlayer}
             />
           </View>
         </View>
+        {hireError ? <InlineError message={hireError} /> : null}
       </View>
 
       <Modal
@@ -658,7 +679,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  priceBlock: { minWidth: 0 },
+  priceBlock: { minWidth: 0, flexShrink: 1 },
   price: {
     fontFamily: fonts.bold,
     fontSize: type.title1.fontSize,

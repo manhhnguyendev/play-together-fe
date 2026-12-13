@@ -9,10 +9,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { datingService } from '@/api/services/catalog';
 import { orderService } from '@/api/services/orders';
 import { userService } from '@/api/services/users';
@@ -29,16 +29,18 @@ import {
   InlineError,
   SectionHeader,
   SelectField,
+  TextField,
   useToast,
 } from '@/components/ui';
 import { buildBookableDays } from '@/features/hire/slots';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField } from '@/lib/formValidators';
 import { formatDateTime, formatNumber, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function SendHiringRequestScreen() {
   const router = useAppRouter();
@@ -51,10 +53,16 @@ export default function SendHiringRequestScreen() {
   const currentUser = useAuthStore((state) => state.user);
 
   const [durationChoice, setDurationChoice] = useState(1);
+  const [durationError, setDurationError] = useState<string | null>(null);
   const [selectedGames, setSelectedGames] = useState<string[]>([]);
+  const [gamesError, setGamesError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState<string | null>(null);
   const [bookedSlot, setBookedSlot] = useState<string | null>(null);
   const [dayKey, setDayKey] = useState<string | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
 
   const playerQuery = useQuery({
     queryKey: queryKeys.player(playerId),
@@ -123,11 +131,65 @@ export default function SendHiringRequestScreen() {
         params: { orderId: order.id },
       });
     },
-    onError: (error) =>
-      toast.show(
-        error instanceof Error ? error.message : 'Không thể gửi yêu cầu thuê.',
-        'error',
-      ),
+    onError: (error) => {
+      const reason = error instanceof ApiError ? error.message : undefined;
+      if (error instanceof ApiError && error.code === 'insufficient_balance') {
+        setBalanceError(reason || 'Số dư không đủ cho tổng chi phí.');
+      } else if (
+        error instanceof ApiError &&
+        error.code === 'hours_out_of_range'
+      ) {
+        setDurationError(reason || 'Thời lượng thuê nằm ngoài khoảng cho phép.');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'slot_outside_availability' ||
+          error.code === 'slot_conflict')
+      ) {
+        setScheduleError(reason || 'Khung giờ đã chọn không còn khả dụng.');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'game_not_in_player_skills' ||
+          error.code === 'duplicate_games')
+      ) {
+        setGamesError(reason || 'Danh sách tựa game chưa hợp lệ.');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'player_mode_disabled' ||
+          error.code === 'player_unavailable' ||
+          error.code === 'self_hire_not_allowed' ||
+          error.code === 'active_order_exists' ||
+          error.code === 'invalid_order_state')
+      ) {
+        toast.show(reason || 'Không thể gửi yêu cầu thuê lúc này.', 'error');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, [
+          'hours',
+          'startsAt',
+          'gameIds',
+          'message',
+        ]);
+        if (field === 'hours') {
+          setDurationError(reason || 'Thời lượng thuê chưa hợp lệ.');
+        } else if (field === 'startsAt') {
+          setScheduleError(reason || 'Thời gian bắt đầu chưa hợp lệ.');
+        } else if (field === 'gameIds') {
+          setGamesError(reason || 'Danh sách tựa game chưa hợp lệ.');
+        } else if (field === 'message') {
+          setMessageError(reason || 'Lời nhắn chưa hợp lệ.');
+        } else {
+          setRequestError(
+            reason || 'Yêu cầu thuê chưa hợp lệ, vui lòng kiểm tra giờ và lựa chọn.',
+          );
+        }
+      } else {
+        toast.show(reason || 'Không thể gửi yêu cầu thuê.', 'error');
+      }
+    },
   });
 
   // A missing id is not a failed request: the query never ran, so "Thử lại" would re-run nothing.
@@ -169,26 +231,39 @@ export default function SendHiringRequestScreen() {
   const notEnoughBalance = total > activeBalance;
 
   const toggleGame = (gameId: string) => {
-    setSelectedGames((current) =>
-      current.includes(gameId)
-        ? current.filter((id) => id !== gameId)
-        : [...current, gameId],
-    );
+    const next = selectedGames.includes(gameId)
+      ? selectedGames.filter((id) => id !== gameId)
+      : [...selectedGames, gameId];
+    setSelectedGames(next);
+    if (next.length > 0) setGamesError(null);
   };
 
   const submit = () => {
-    if (notEnoughBalance) {
-      toast.show('Số dư khả dụng không đủ', 'error');
+    if (gamesQuery.isLoading) {
+      setGamesError('Đang tải tựa game của người chơi…');
       return;
     }
-    if (selectedGames.length === 0) {
-      toast.show('Vui lòng chọn tựa game', 'error');
+    if (gamesQuery.isError) {
+      setGamesError('Không tải được tựa game của người chơi này.');
       return;
     }
-    if (!message.trim()) {
-      toast.show('Vui lòng nhập lời nhắn', 'error');
-      return;
-    }
+    const gamesValidation = games.length === 0
+      ? 'Người chơi chưa cập nhật tựa game để thuê.'
+      : selectedGames.length === 0
+        ? 'Vui lòng chọn ít nhất một tựa game'
+        : selectedGames.length > 6
+          ? 'Bạn chỉ được chọn tối đa 6 tựa game'
+          : null;
+    const messageValidation = message.trim()
+      ? null
+      : 'Vui lòng nhập lời nhắn cho người chơi';
+    setGamesError(gamesValidation);
+    setMessageError(messageValidation);
+    setDurationError(null);
+    setScheduleError(null);
+    setBalanceError(null);
+    setRequestError(null);
+    if (notEnoughBalance || gamesValidation || messageValidation) return;
     createMutation.mutate();
   };
 
@@ -231,11 +306,22 @@ export default function SendHiringRequestScreen() {
                         key={hour}
                         label={`${hour} giờ`}
                         selected={duration === hour}
-                        onPress={() => setDurationChoice(hour)}
+                        onPress={() => {
+                          setDurationChoice(hour);
+                          setDurationError(null);
+                          setScheduleError(null);
+                          setBalanceError(null);
+                          setRequestError(null);
+                        }}
                       />
                     ),
                   )}
                 </View>
+                {durationError ? (
+                  <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                    {durationError}
+                  </Text>
+                ) : null}
               </View>
               <View style={styles.divider} />
               <View style={styles.durationBlock}>
@@ -252,7 +338,11 @@ export default function SendHiringRequestScreen() {
                       <Chip
                         label="Ngay bây giờ"
                         selected={selectedStart === null}
-                        onPress={() => setBookedSlot(null)}
+                        onPress={() => {
+                          setBookedSlot(null);
+                          setScheduleError(null);
+                          setRequestError(null);
+                        }}
                       />
                       <Chip
                         label="Chọn giờ hẹn"
@@ -260,6 +350,8 @@ export default function SendHiringRequestScreen() {
                         onPress={() => {
                           setDayKey(activeDay?.key ?? null);
                           setBookedSlot(activeDay?.slots[0]?.startsAt ?? null);
+                          setScheduleError(null);
+                          setRequestError(null);
                         }}
                       />
                     </View>
@@ -276,7 +368,11 @@ export default function SendHiringRequestScreen() {
                               <Chip
                                 label={day.label}
                                 selected={day.key === activeDay?.key}
-                                onPress={() => setDayKey(day.key)}
+                                onPress={() => {
+                                  setDayKey(day.key);
+                                  setScheduleError(null);
+                                  setRequestError(null);
+                                }}
                               />
                             </View>
                           ))}
@@ -289,7 +385,12 @@ export default function SendHiringRequestScreen() {
                             label: slot.label,
                             value: slot.startsAt,
                           }))}
-                          onChange={(value) => setBookedSlot(value)}
+                          error={scheduleError}
+                          onChange={(value) => {
+                            setBookedSlot(value);
+                            setScheduleError(null);
+                            setRequestError(null);
+                          }}
                         />
                         <Text style={styles.hint}>
                           Tiền sẽ được giữ khi người chơi chấp nhận và hoàn lại
@@ -304,7 +405,7 @@ export default function SendHiringRequestScreen() {
               {selectedStart ? (
                 <>
                   <InfoLine label="Bắt đầu lúc">
-                    <Text style={styles.value}>
+                    <Text style={styles.value} numberOfLines={1}>
                       {formatDateTime(selectedStart)}
                     </Text>
                   </InfoLine>
@@ -312,7 +413,9 @@ export default function SendHiringRequestScreen() {
                 </>
               ) : null}
               <InfoLine label="Chi phí tổng">
-                <Text style={styles.total}>{formatVnd(total)}</Text>
+                <Text style={styles.total} numberOfLines={1}>
+                  {formatVnd(total)}
+                </Text>
               </InfoLine>
               <View style={styles.divider} />
               <InfoLine label="Số dư khả dụng">
@@ -322,6 +425,7 @@ export default function SendHiringRequestScreen() {
                       styles.balance,
                       notEnoughBalance && { color: colors.danger },
                     ]}
+                    numberOfLines={1}
                   >
                     {formatVnd(activeBalance)}
                   </Text>
@@ -343,6 +447,27 @@ export default function SendHiringRequestScreen() {
                   </Pressable>
                 </View>
               </InfoLine>
+              {balanceQuery.isError ? (
+                <InlineError
+                  error={balanceQuery.error}
+                  message="Không kiểm tra được số dư khả dụng."
+                  onRetry={() => void balanceQuery.refetch()}
+                />
+              ) : balanceError ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  {balanceError}
+                </Text>
+              ) : notEnoughBalance ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  Số dư không đủ cho tổng chi phí. Hãy nạp thêm hoặc giảm thời
+                  lượng thuê.
+                </Text>
+              ) : null}
+              {requestError ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  {requestError}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.card}>
@@ -358,39 +483,43 @@ export default function SendHiringRequestScreen() {
               ) : games.length === 0 ? (
                 <Text style={styles.muted}>Người chơi chưa cập nhật tựa game.</Text>
               ) : (
-                <View style={styles.gameList}>
-                  {games.map((item) => (
-                    <Checkbox
-                      key={item.id}
-                      checked={selectedGames.includes(item.gameId)}
-                      onPress={() => toggleGame(item.gameId)}
-                      label={item.game?.name ?? ''}
-                    />
-                  ))}
-                </View>
+                <>
+                  <View style={styles.gameList}>
+                    {games.map((item) => (
+                      <Checkbox
+                        key={item.id}
+                        checked={selectedGames.includes(item.gameId)}
+                        onPress={() => toggleGame(item.gameId)}
+                        label={item.game?.name ?? ''}
+                      />
+                    ))}
+                  </View>
+                </>
               )}
+              {gamesError ? (
+                <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                  {gamesError}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.card}>
               <SectionHeader title="Lời nhắn" icon="chatbubble-ellipses-outline" />
-              <View
-                style={[
-                  styles.messageBox,
-                  notEnoughBalance ? styles.messageBoxError : null,
-                ]}
-              >
-                <TextInput
-                  value={message}
-                  onChangeText={setMessage}
-                  placeholder="Nhập vào lời nhắn của bạn"
-                  placeholderTextColor={colors.textFaint}
-                  accessibilityLabel="Lời nhắn cho người chơi"
-                  style={styles.messageInput}
-                  multiline
-                  maxLength={MAX_MESSAGE_LENGTH}
-                  textAlignVertical="top"
-                />
-              </View>
+              <TextField
+                value={message}
+                onChangeText={(value) => {
+                  setMessage(value);
+                  setRequestError(null);
+                  if (messageError) setMessageError(null);
+                }}
+                accessibilityLabel="Lời nhắn cho người chơi"
+                placeholder="Nhập vào lời nhắn của bạn"
+                multiline
+                variant="floating"
+                maxLength={MAX_MESSAGE_LENGTH}
+                error={messageError}
+                containerStyle={styles.messageField}
+              />
             </View>
           </View>
         </ScrollView>
@@ -406,8 +535,12 @@ export default function SendHiringRequestScreen() {
         >
           <View style={[styles.footerRow, contentStyle]}>
             <View style={styles.footerLabels}>
-              <Text style={styles.footerLabel}>Tổng cộng</Text>
-              <Text style={styles.footerTotal}>{formatVnd(total)}</Text>
+              <Text style={styles.footerLabel} numberOfLines={1}>
+                Tổng cộng
+              </Text>
+              <Text style={styles.footerTotal} numberOfLines={1}>
+                {formatVnd(total)}
+              </Text>
             </View>
             <View style={styles.footerButton}>
               <Button
@@ -433,7 +566,9 @@ function InfoLine({
 }) {
   return (
     <View style={styles.infoLine}>
-      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoLabel} numberOfLines={1}>
+        {label}
+      </Text>
       <View style={styles.infoValue}>{children}</View>
     </View>
   );
@@ -517,8 +652,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   depositButton: {
-    width: 32,
-    height: 32,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -535,23 +670,11 @@ const styles = StyleSheet.create({
     fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
   },
-  messageBox: {
-    minHeight: 132,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    backgroundColor: colors.background,
-    marginTop: spacing.xxs,
-  },
-  messageBoxError: { borderColor: colors.dangerSoft },
-  messageInput: {
-    minHeight: 108,
+  messageField: { minHeight: 140 },
+  fieldError: {
     fontFamily: fonts.regular,
-    fontSize: type.bodySmall.fontSize,
     lineHeight: type.bodySmall.lineHeight,
-    color: colors.text,
-    padding: 0,
+    color: colors.danger,
   },
   pressed: { opacity: 0.7 },
   footer: {

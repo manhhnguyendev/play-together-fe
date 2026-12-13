@@ -4,7 +4,6 @@ import { colors, fonts, hitSlop, spacing, type } from '@/theme';
 interface FieldActionProps {
   label: string;
   onPress: () => void;
-  disabled?: boolean;
   loading?: boolean;
   tone?: 'action' | 'success';
 }
@@ -13,11 +12,10 @@ interface FieldActionProps {
 export function FieldAction({
   label,
   onPress,
-  disabled = false,
   loading = false,
   tone = 'action',
 }: FieldActionProps) {
-  const busy = disabled || loading;
+  const busy = loading;
   const color = tone === 'success' ? colors.success : colors.primaryAction;
 
   return (
@@ -25,6 +23,8 @@ export function FieldAction({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: busy, busy: loading }}
+      aria-disabled={busy}
+      aria-busy={loading}
       disabled={busy}
       hitSlop={hitSlop.sm}
       onPress={onPress}

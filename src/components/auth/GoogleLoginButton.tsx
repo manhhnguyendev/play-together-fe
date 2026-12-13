@@ -153,9 +153,15 @@ function ConfiguredGoogleButton() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Đăng nhập bằng Google"
-      accessibilityState={{ disabled: !request || loading, busy: loading }}
-      disabled={!request || loading}
+      accessibilityState={{ disabled: loading, busy: loading }}
+      aria-disabled={loading}
+      aria-busy={loading}
+      disabled={loading}
       onPress={() => {
+        if (!request) {
+          toast.show('Đăng nhập Google chưa sẵn sàng, vui lòng thử lại.', 'error');
+          return;
+        }
         if (Platform.OS === 'android') {
           toast.show('Đang mở Google...', 'info');
         }
@@ -163,7 +169,7 @@ function ConfiguredGoogleButton() {
       }}
       style={({ pressed }) => [
         styles.button,
-        (pressed || !request || loading) && styles.pressed,
+        (pressed || loading) && styles.pressed,
       ]}
     >
       <GoogleMark />

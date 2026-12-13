@@ -130,6 +130,7 @@ function FeedbackRow({ feedback }: { feedback: SystemFeedbackModel }) {
         accessibilityLabel={`${feedback.title}, ${status.label}`}
         accessibilityHint={expanded ? 'Ẩn nội dung' : 'Xem nội dung'}
         accessibilityState={{ expanded }}
+        aria-expanded={expanded}
         hitSlop={hitSlop.sm}
         onPress={() => setExpanded((value) => !value)}
         style={({ pressed }) => [styles.rowTop, pressed && styles.pressed]}
@@ -159,7 +160,11 @@ function FeedbackRow({ feedback }: { feedback: SystemFeedbackModel }) {
             accessibilityLabel="Thử tải lại nội dung"
             hitSlop={hitSlop.sm}
             onPress={() => void detailQuery.refetch()}
-            style={({ pressed }) => [styles.detailHint, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.detailHint,
+              styles.detailRetry,
+              pressed && styles.pressed,
+            ]}
           >
             <Text style={[type.bodySmall, styles.detailError]}>
               Không tải được nội dung. Nhấn để thử lại.
@@ -205,9 +210,10 @@ const styles = StyleSheet.create({
   },
   rowTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    minHeight: touchTarget,
   },
   title: {
     flex: 1,
@@ -237,6 +243,10 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     color: colors.textMuted,
+  },
+  detailRetry: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
   },
   detailError: { color: colors.danger },
 });

@@ -9,19 +9,21 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { ratingService } from '@/api/services/content';
 import {
   Avatar,
   Button,
   EmptyState,
   RatingStars,
+  TextField,
   useToast,
 } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField } from '@/lib/formValidators';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validators';
 import { colors, hitSlop, radius, spacing, touchTarget } from '@/theme';
 
@@ -56,34 +58,61 @@ export function RatingSheet({
   const insets = useSafeAreaInsets();
   const { isSmall, type } = useResponsive();
   const [rating, setRating] = useState(0);
+  const [ratingError, setRatingError] = useState<string | null>(null);
   const [comment, setComment] = useState('');
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const rateMutation = useMutation({
     mutationFn: () =>
       ratingService.create(orderId, { rate: rating, comment: comment.trim() }),
     onSuccess: () => {
       setRating(0);
+      setRatingError(null);
       setComment('');
+      setCommentError(null);
+      setFormError(null);
       toast.show('Đánh giá thành công!', 'success');
       onDismiss();
       onRated();
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, ['rate', 'comment']);
+        setFormError(null);
+        if (field === 'rate') {
+          setRatingError('Vui lòng chọn từ 1 đến 5 sao');
+        } else if (field === 'comment') {
+          setCommentError('Nội dung đánh giá không được dài quá 500 ký tự');
+        } else {
+          setFormError(
+            error.message || 'Nội dung đánh giá chưa hợp lệ, vui lòng kiểm tra lại.',
+          );
+        }
+        return;
+      }
       toast.show(
         error instanceof Error ? error.message : 'Không thể gửi đánh giá.',
         'error',
-      ),
+      );
+    },
   });
 
   const submit = () => {
-    if (rating <= 0) {
-      toast.show('Vui lòng đánh giá!', 'error');
-      return;
-    }
-    if (!comment.trim()) {
-      toast.show('Vui lòng nhập đánh giá!', 'error');
-      return;
-    }
+    const starError = rating <= 0
+      ? 'Vui lòng chọn số sao đánh giá'
+      : null;
+    const textError = comment.trim() ? null : 'Vui lòng nhập đánh giá';
+    setRatingError(starError);
+    setCommentError(textError);
+    setFormError(null);
+    if (starError || textError) return;
+
     rateMutation.mutate();
   };
 
@@ -145,24 +174,45 @@ export function RatingSheet({
                   </Text>
                 </View>
 
-                <RatingStars
-                  value={rating}
-                  size={isSmall ? 36 : 42}
-                  editable
-                  onChange={setRating}
-                />
+                <View>
+                  <RatingStars
+                    value={rating}
+                    size={isSmall ? 36 : 42}
+                    editable
+                    onChange={(value) => {
+                      setRating(value);
+                      if (ratingError) setRatingError(null);
+                      if (formError) setFormError(null);
+                    }}
+                  />
+                  {ratingError ? (
+                    <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                      {ratingError}
+                    </Text>
+                  ) : null}
+                </View>
 
-                <TextInput
+                <TextField
+                  label="Đánh giá"
                   value={comment}
-                  onChangeText={setComment}
-                  placeholder="Nhập vào đánh giá người chơi của bạn"
-                  placeholderTextColor={colors.textFaint}
                   accessibilityLabel="Nội dung đánh giá"
-                  style={[styles.commentInput, type.body]}
+                  onChangeText={(value) => {
+                    setComment(value);
+                    if (commentError) setCommentError(null);
+                    if (formError) setFormError(null);
+                  }}
+                  placeholder="Nhập vào đánh giá người chơi của bạn"
                   multiline
+                  variant="floating"
                   maxLength={MAX_MESSAGE_LENGTH}
-                  textAlignVertical="top"
+                  error={commentError}
+                  containerStyle={styles.commentField}
                 />
+                {formError ? (
+                  <Text style={[styles.fieldError, type.bodySmall]} accessibilityRole="alert">
+                    {formError}
+                  </Text>
+                ) : null}
               </ScrollView>
 
               <Button
@@ -225,15 +275,7 @@ const styles = StyleSheet.create({
   bodyContent: { gap: spacing.md, paddingVertical: spacing.xs },
   identity: { alignItems: 'center', gap: spacing.xs },
   name: { color: colors.text, textAlign: 'center', flexShrink: 1 },
-  commentInput: {
-    minHeight: 160,
-    color: colors.text,
-    lineHeight: 22,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    backgroundColor: colors.background,
-  },
+  commentField: { minHeight: 160 },
+  fieldError: { color: colors.danger, marginTop: spacing.xxs },
   closed: { gap: spacing.md },
 });

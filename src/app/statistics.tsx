@@ -67,7 +67,7 @@ export default function StatisticsScreen() {
 
   const completion = user.numOfOrder
     ? Math.round((user.numOfFinishedOrder / user.numOfOrder) * 100)
-    : 0;
+    : null;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -82,13 +82,17 @@ export default function StatisticsScreen() {
             <View style={styles.tileRow}>
               <CompletionStat
                 value={completion}
-                label={`${user.numOfFinishedOrder}/${user.numOfOrder} đơn đã hoàn thành`}
+                label={
+                  user.numOfOrder
+                    ? `${user.numOfFinishedOrder}/${user.numOfOrder} đơn đã hoàn thành`
+                    : 'Chưa có đơn thuê'
+                }
               />
             </View>
           </View>
 
           <Pressable
-            accessibilityRole="link"
+            accessibilityRole="button"
             accessibilityLabel="Xem chi tiết đánh giá"
             onPress={() => router.push(`/ratings/${user.id}?canReport=1`)}
             style={({ pressed }) => [
@@ -104,7 +108,7 @@ export default function StatisticsScreen() {
                 {user.rate.toFixed(1)}
               </Text>
               <View style={styles.ratingLinkWrap}>
-                <Text style={[styles.ratingLink, type.bodySmallMedium]}>
+                <Text style={[styles.ratingLink, type.bodySmallMedium]} numberOfLines={1}>
                   Xem chi tiết
                 </Text>
                 <Ionicons
@@ -120,23 +124,26 @@ export default function StatisticsScreen() {
             <SectionHeader title="Thống kê đơn thuê" icon="receipt-outline" />
             <InfoLine
               label="Tổng thời gian thuê:"
-              value={String(user.totalTimeOrder)}
+              value={`${user.totalTimeOrder} giờ`}
             />
             <InfoLine
               label="Số đơn thuê đã nhận:"
-              value={String(user.numOfOrder)}
+              value={`${user.numOfOrder} đơn`}
             />
             <InfoLine
               label="Số đơn thuê hoàn thành đúng giờ:"
-              value={String(user.numOfFinishOnTime)}
+              value={`${user.numOfFinishOnTime} đơn`}
             />
           </View>
 
           <View style={styles.card}>
-            <SectionHeader title="Doanh thu" icon="cash-outline" />
+            <SectionHeader title="Thu nhập sau phí" icon="cash-outline" />
+            <Text style={styles.sectionNote}>
+              Đã trừ phí nền tảng, tính theo thời điểm ghi nhận thu nhập.
+            </Text>
             <View style={styles.tileRow}>
-              <RevenueStat value={statistic.item1} label="Theo ngày" />
-              <RevenueStat value={statistic.item2} label="Theo tháng" />
+              <RevenueStat value={statistic.item1} label="Hôm nay" />
+              <RevenueStat value={statistic.item2} label="Tháng này" />
             </View>
           </View>
 
@@ -163,16 +170,16 @@ function CompletionStat({
   value,
   label,
 }: {
-  value: number;
+  value: number | null;
   label: string;
 }) {
   const { type } = useResponsive();
   return (
     <View style={styles.tile}>
       <Text style={[styles.tileValue, type.title2]}>
-        {value.toFixed(0)} %
+        {value === null ? '—' : `${value.toFixed(0)} %`}
       </Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+      <Text style={styles.tileLabel} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
@@ -190,7 +197,7 @@ function RevenueStat({
       <Text style={[styles.tileValue, type.title3]} numberOfLines={1}>
         {formatVnd(value)}
       </Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+      <Text style={styles.tileLabel} numberOfLines={2}>{label}</Text>
     </View>
   );
 }
@@ -198,8 +205,8 @@ function RevenueStat({
 function InfoLine({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoLine}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+      <Text style={styles.infoLabel} numberOfLines={2}>{label}</Text>
+      <Text style={styles.infoValue} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -217,6 +224,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   ratingCard: { gap: spacing.xxs },
+  sectionNote: {
+    fontFamily: fonts.regular,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
+    color: colors.textMuted,
+  },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -24,7 +24,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { openOrderById, orderIdOfReference, routeOfReference } from '@/navigation/deepLink';
-import { colors, fonts, radius, spacing, type } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function NotificationsScreen() {
   const toast = useToast();
@@ -42,7 +42,8 @@ export default function NotificationsScreen() {
   const refreshControl = usePullRefresh(notificationsQuery);
 
   const unreadQuery = useUnreadNotificationCount();
-  const unreadCount = unreadQuery.data ?? 0;
+  const unreadCount = unreadQuery.data;
+  const unreadKnown = unreadCount !== undefined;
 
   const invalidate = () =>
     Promise.all([
@@ -99,7 +100,15 @@ export default function NotificationsScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScreenHeader
         title="Thông báo"
-        subtitle={unreadCount > 0 ? `${unreadCount} chưa đọc` : 'Tất cả đã đọc'}
+        subtitle={
+          unreadKnown
+            ? unreadCount > 0
+              ? `${unreadCount} chưa đọc`
+              : 'Tất cả đã đọc'
+            : unreadQuery.isError
+              ? 'Chưa tải được số thư chưa đọc'
+              : 'Đang tải số thư chưa đọc…'
+        }
       />
 
       {notifications.length > 0 ? (
@@ -107,39 +116,68 @@ export default function NotificationsScreen() {
           style={[styles.actions, { paddingHorizontal: gutter }, contentStyle]}
         >
           <View style={styles.actionButtons}>
-            <Pressable
-              disabled={unreadCount === 0 || markAll.isPending}
-              onPress={() => markAll.mutate()}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: unreadCount === 0 || markAll.isPending }}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.actionPill,
-                pressed && styles.pressed,
-                unreadCount === 0 && styles.actionPillDisabled,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.actionText,
-                  unreadCount === 0 && styles.actionDisabled,
+            {unreadKnown ? (
+              unreadCount === 0 ? (
+                <Text style={styles.allRead} accessibilityRole="text">
+                  Đã đọc tất cả
+                </Text>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    if (!markAll.isPending && unreadCount > 0) markAll.mutate();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đọc tất cả thông báo"
+                  accessibilityState={{ disabled: markAll.isPending, busy: markAll.isPending }}
+                  aria-disabled={markAll.isPending}
+                  aria-busy={markAll.isPending}
+                  hitSlop={8}
+                  style={({ pressed }) => [
+                    styles.actionPill,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.actionText}>
+                    {markAll.isPending ? 'Đang đọc…' : 'Đọc tất cả'}
+                  </Text>
+                </Pressable>
+              )
+            ) : unreadQuery.isError ? (
+              <Pressable
+                onPress={() => void unreadQuery.refetch()}
+                accessibilityRole="button"
+                accessibilityLabel="Thử tải lại số thông báo chưa đọc"
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.actionPill,
+                  pressed && styles.pressed,
                 ]}
               >
-                Đọc tất cả
+                <Text style={styles.actionText}>Thử lại</Text>
+              </Pressable>
+            ) : (
+              <Text style={styles.allRead} accessibilityRole="text">
+                Đang tải…
               </Text>
-            </Pressable>
+            )}
             <Pressable
-              disabled={removeRead.isPending}
-              onPress={() => removeRead.mutate()}
+              onPress={() => {
+                if (!removeRead.isPending) removeRead.mutate();
+              }}
               accessibilityRole="button"
-              accessibilityState={{ disabled: removeRead.isPending }}
+              accessibilityLabel="Xoá tất cả thông báo đã đọc"
+              accessibilityState={{ disabled: removeRead.isPending, busy: removeRead.isPending }}
+              aria-disabled={removeRead.isPending}
+              aria-busy={removeRead.isPending}
               hitSlop={8}
               style={({ pressed }) => [
                 styles.actionPill,
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.actionText}>Xoá đã đọc</Text>
+              <Text style={styles.actionText}>
+                {removeRead.isPending ? 'Đang xoá…' : 'Xoá đã đọc'}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -166,11 +204,17 @@ export default function NotificationsScreen() {
           onEndReachedThreshold={0.4}
           renderItem={({ item }) => {
             const unread = item.status === 'UNREAD';
+            const date = formatDateTime(item.createdDate);
             return (
               <Pressable
                 onPress={() => openNotification(item)}
-                accessibilityRole="none"
-                accessibilityLabel={unread ? `${item.title}, chưa đọc` : item.title}
+                accessibilityRole="button"
+                accessibilityLabel={[
+                  item.title,
+                  unread ? 'Chưa đọc' : null,
+                  item.body,
+                  date,
+                ].filter(Boolean).join(', ')}
                 style={({ pressed }) => [
                   styles.item,
                   unread && styles.itemUnread,
@@ -181,15 +225,16 @@ export default function NotificationsScreen() {
                   {unread ? <View style={styles.dot} /> : null}
                   <Text
                     style={[styles.itemTitle, unread && styles.itemTitleUnread]}
+                    numberOfLines={2}
                   >
                     {item.title}
                   </Text>
                 </View>
                 {item.body ? (
-                  <Text style={styles.itemBody}>{item.body}</Text>
+                  <Text style={styles.itemBody} numberOfLines={3}>{item.body}</Text>
                 ) : null}
-                <Text style={styles.itemDate}>
-                  {formatDateTime(item.createdDate)}
+                <Text style={styles.itemDate} numberOfLines={1}>
+                  {date}
                 </Text>
               </Pressable>
             );
@@ -221,7 +266,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   actionPill: {
-    minHeight: 36,
+    minHeight: touchTarget,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
     borderRadius: radius.pill,
@@ -229,19 +274,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.primaryBorder,
   },
-  actionPillDisabled: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-  },
   actionText: {
     fontFamily: fonts.semibold,
     fontSize: type.bodySmall.fontSize,
     color: colors.primaryAction,
   },
-  actionDisabled: { color: colors.textFaint },
+  allRead: {
+    minHeight: touchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontFamily: fonts.medium,
+    fontSize: type.bodySmall.fontSize,
+    color: colors.textMuted,
+    textAlignVertical: 'center',
+  },
   pressed: { opacity: 0.7 },
   list: { paddingTop: spacing.xs, paddingBottom: spacing.xxl },
   item: {
+    minHeight: touchTarget,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,

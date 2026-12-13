@@ -16,10 +16,24 @@ const icons: Record<TabName, { active: keyof typeof Ionicons.glyphMap; idle: key
   personal: { active: 'person', idle: 'person-outline' },
 };
 
-function TabIcon({ name, focused, color }: { name: TabName; focused: boolean; color: string }) {
+function TabIcon({
+  name,
+  focused,
+  color,
+}: {
+  name: TabName;
+  focused: boolean;
+  color: string;
+}) {
   return (
     <View style={[styles.iconPill, focused && styles.iconPillActive]}>
-      <Ionicons name={focused ? icons[name].active : icons[name].idle} size={22} color={color} />
+      <Ionicons
+        name={focused ? icons[name].active : icons[name].idle}
+        size={22}
+        color={color}
+        accessible={false}
+        aria-hidden
+      />
     </View>
   );
 }
@@ -52,6 +66,7 @@ export default function TabsLayout() {
         name="home"
         options={{
           title: 'Trang chủ',
+          tabBarAccessibilityLabel: 'Trang chủ',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon name="home" focused={focused} color={color as string} />
           ),
@@ -61,6 +76,7 @@ export default function TabsLayout() {
         name="history"
         options={{
           title: 'Lịch sử',
+          tabBarAccessibilityLabel: 'Lịch sử',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon name="history" focused={focused} color={color as string} />
           ),
@@ -70,6 +86,7 @@ export default function TabsLayout() {
         name="charity"
         options={{
           title: 'Quyên góp',
+          tabBarAccessibilityLabel: 'Quyên góp',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon name="charity" focused={focused} color={color as string} />
           ),
@@ -79,6 +96,8 @@ export default function TabsLayout() {
         name="notifications"
         options={{
           title: 'Thông báo',
+          tabBarAccessibilityLabel:
+            unread > 0 ? `Thông báo, ${unread} thông báo chưa đọc` : 'Thông báo',
           tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
           tabBarBadgeStyle: styles.badge,
           tabBarIcon: ({ focused, color }) => (
@@ -90,6 +109,7 @@ export default function TabsLayout() {
         name="personal"
         options={{
           title: 'Cá nhân',
+          tabBarAccessibilityLabel: 'Cá nhân',
           tabBarIcon: ({ focused, color }) => (
             <TabIcon name="personal" focused={focused} color={color as string} />
           ),

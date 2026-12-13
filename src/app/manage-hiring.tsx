@@ -7,11 +7,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { datingService } from '@/api/services/catalog';
 import { userService } from '@/api/services/users';
 import {
@@ -30,6 +30,7 @@ import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatMinuteOfDay, groupByDay, WEEK_DAYS } from '@/features/hours/time';
 import { formatNumber, parseAmount } from '@/lib/format';
+import { hourlyPriceError } from '@/lib/formValidators';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
 import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
@@ -50,6 +51,8 @@ export default function ManageHiringScreen() {
     maxHourHire: number;
     priceText: string;
   } | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [skillError, setSkillError] = useState<string | null>(null);
 
   const serviceQuery = useQuery({
     queryKey: queryKeys.userService(userId),
@@ -96,71 +99,79 @@ export default function ManageHiringScreen() {
     [datingsQuery.data],
   );
 
-  const togglePlayer = async (value: boolean) => {
-    // Only refuse when the skills list is known to be empty. While the query is in flight `games`
-    // is [] too, and a switch that answers "add skills first" to a tap made during the first second
-    // reads as a broken control rather than an unfinished request.
-    if (games.length === 0 && !gamesQuery.isLoading) {
-      toast.show('Thêm kỹ năng để bật nhận yêu cầu thuê', 'error');
-      return;
-    }
-    const previous = isPlayer;
-    updateDraft({ isPlayer: value });
-    try {
-      await userService.updateIsPlayer({ isPlayer: value });
-    } catch (error) {
-      updateDraft({ isPlayer: previous });
-      toast.show(
-        error instanceof Error ? error.message : 'Cập nhật trạng thái thất bại',
-        'error',
-      );
-      return;
-    }
+  const [updatingService, setUpdatingService] = useState(false);
 
-    // Only the PATCH decides success: a failed profile refresh must not roll the
-    // switch back and make a saved change look like it was never made.
-    await Promise.all([
-      refreshUser().catch(() => undefined),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.userService(userId),
-      }),
-    ]);
-    toast.show(value ? 'Đang nhận yêu cầu thuê' : 'Đã ngừng nhận yêu cầu thuê', 'success');
+  const togglePlayer = (value: boolean) => {
+    updateDraft({ isPlayer: value });
+    // The switch itself is always usable; the missing skill is the field that
+    // blocks saving, so its reason stays attached to that section.
+    setSkillError(
+      value && games.length === 0 && !gamesQuery.isLoading
+        ? 'Thêm ít nhất một kỹ năng trước khi bật nhận yêu cầu thuê'
+        : null,
+    );
   };
 
   const submitService = async () => {
+    if (updatingService) return;
     const amount = parseAmount(priceText);
-    if (!priceText.trim()) {
-      toast.show('Vui lòng nhập chi phí mỗi giờ!', 'error');
-      return;
-    }
-    if (amount < 10000) {
-      toast.show('Chi phí mỗi giờ tối thiểu là 10.000đ', 'error');
-      return;
-    }
-    if (amount >= 5000000) {
-      toast.show('Chi phí mỗi giờ tối đa là 5.000.000đ', 'error');
-      return;
-    }
+    const validation = hourlyPriceError(priceText);
+    const missingSkills =
+      isPlayer && games.length === 0 && !gamesQuery.isLoading;
+    const skillsValidation = missingSkills
+      ? 'Thêm ít nhất một kỹ năng trước khi bật nhận yêu cầu thuê'
+      : null;
+    setPriceError(validation);
+    setSkillError(skillsValidation);
+    if (validation || skillsValidation) return;
 
     try {
       await userService.updateServiceInfo({
+        isPlayer,
         pricePerHour: amount,
         maxHourHire,
       });
-      toast.show('Cập nhật thành công', 'success');
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.userService(userId),
-      });
+      toast.show('Đã lưu thay đổi', 'success');
+      await Promise.all([
+        refreshUser().catch(() => undefined),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.userService(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.playerWork.root,
+        }),
+      ]);
+      setDraft(null);
+      setPriceError(null);
+      setSkillError(null);
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Cập nhật thất bại',
-        'error',
-      );
+      if (
+        error instanceof ApiError &&
+        error.code === 'player_mode_requirements' &&
+        isPlayer &&
+        games.length === 0
+      ) {
+        setSkillError(
+          error.message ||
+            'Thêm ít nhất một kỹ năng trước khi bật nhận yêu cầu thuê',
+        );
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'player_mode_requirements' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        setPriceError(error.message || 'Chi phí mỗi giờ chưa hợp lệ.');
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Cập nhật thất bại',
+          'error',
+        );
+      }
     }
   };
-
-  const [updatingService, setUpdatingService] = useState(false);
 
   const onUpdatePress = async () => {
     setUpdatingService(true);
@@ -225,25 +236,39 @@ export default function ManageHiringScreen() {
             </View>
 
             <View style={styles.card}>
-              <Pressable
-                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                accessibilityRole="switch"
-                accessibilityLabel={isPlayer ? 'Tắt nhận yêu cầu thuê' : 'Bật nhận yêu cầu thuê'}
-                accessibilityState={{ checked: isPlayer }}
-                onPress={() => void togglePlayer(!isPlayer)}
-              >
-                <Text style={styles.rowTitle}>Nhận yêu cầu thuê</Text>
-                <Switch
-                  value={isPlayer}
+              <View style={styles.row}>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle}>Nhận yêu cầu thuê</Text>
+                  <Text style={styles.rowHint}>
+                    {draft
+                      ? 'Bản nháp chưa lưu. Bấm “Lưu thay đổi” ở cuối màn.'
+                      : 'Các chỉnh sửa bên dưới chỉ được lưu khi bấm “Lưu thay đổi”.'}
+                  </Text>
+                </View>
+                <Pressable
+                  role="switch"
                   accessibilityRole="switch"
                   accessibilityLabel="Nhận yêu cầu thuê"
                   accessibilityState={{ checked: isPlayer }}
-                  onValueChange={(value) => void togglePlayer(value)}
-                  trackColor={{ true: colors.primaryFill, false: colors.borderStrong }}
-                  thumbColor={colors.white}
-                  ios_backgroundColor={colors.borderStrong}
-                />
-              </Pressable>
+                  aria-checked={isPlayer}
+                  onPress={() => togglePlayer(!isPlayer)}
+                  style={styles.switchTarget}
+                >
+                  <View
+                    style={[
+                      styles.switchTrack,
+                      isPlayer && styles.switchTrackOn,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.switchThumb,
+                        isPlayer && styles.switchThumbOn,
+                      ]}
+                    />
+                  </View>
+                </Pressable>
+              </View>
               <View style={styles.divider} />
 
               <View style={styles.choiceRow}>
@@ -267,16 +292,18 @@ export default function ManageHiringScreen() {
                     variant="floating"
                     label="Chi phí mỗi giờ"
                     value={priceText}
-                    onChangeText={(value) =>
+                    onChangeText={(value) => {
                       updateDraft({
                         priceText: parseAmount(value)
                           ? formatNumber(parseAmount(value))
                           : '',
-                      })
-                    }
+                      });
+                      if (priceError) setPriceError(null);
+                    }}
                     keyboardType="number-pad"
                     placeholder="10.000"
-                    maxLength={11}
+                    maxLength={13}
+                    error={priceError}
                   />
                 </View>
                 <Text style={styles.unit}>đ</Text>
@@ -284,7 +311,7 @@ export default function ManageHiringScreen() {
 
               <View style={styles.updateBlock}>
                 <Button
-                  label="Cập nhật"
+                  label="Lưu thay đổi"
                   size="md"
                   onPress={() => void onUpdatePress()}
                   loading={updatingService}
@@ -309,7 +336,7 @@ export default function ManageHiringScreen() {
                 games.map((item) => (
                   <View key={item.id} style={styles.lineRow}>
                     <View style={styles.lineDot} />
-                    <Text style={styles.gameLine}>
+                    <Text style={styles.gameLine} numberOfLines={1}>
                       {item.game?.name}
                       {item.rankId !== 'None' && item.rank
                         ? ` : ${item.rank.name}`
@@ -318,6 +345,11 @@ export default function ManageHiringScreen() {
                   </View>
                 ))
               )}
+              {skillError ? (
+                <Text style={styles.fieldError} accessibilityRole="alert">
+                  {skillError}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.card}>
@@ -404,13 +436,40 @@ const styles = StyleSheet.create({
     minHeight: touchTarget,
   },
   rowPressed: { opacity: 0.7 },
+  switchTarget: {
+    width: 52,
+    minHeight: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: radius.pill,
+    padding: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  switchTrackOn: { backgroundColor: colors.primaryFill },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  switchThumbOn: { transform: [{ translateX: 20 }] },
   choiceRow: { gap: spacing.xs, paddingVertical: spacing.xs },
   hourOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: {
     fontFamily: fonts.medium,
     fontSize: type.body.fontSize,
     color: colors.text,
-    flexShrink: 1,
+  },
+  rowHint: {
+    fontFamily: fonts.regular,
+    fontSize: type.caption.fontSize,
+    color: colors.textMuted,
+    lineHeight: 17,
   },
   priceRow: {
     flexDirection: 'row',
@@ -449,8 +508,15 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     paddingVertical: spacing.xs,
   },
+  fieldError: {
+    fontFamily: fonts.medium,
+    fontSize: type.caption.fontSize,
+    lineHeight: type.caption.lineHeight,
+    color: colors.danger,
+  },
   gameLine: {
     flex: 1,
+    minWidth: 0,
     fontFamily: fonts.regular,
     fontSize: type.bodySmall.fontSize,
     color: colors.text,

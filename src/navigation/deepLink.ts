@@ -1,11 +1,18 @@
 import type { Href } from 'expo-router';
 import { orderService } from '@/api/services/orders';
-import { secondsBetween } from '@/lib/format';
+import type { OrderModel } from '@/api/types';
+import {
+  isAwaitingReconciliation,
+  isBookedSession,
+  isLiveSession,
+} from '@/features/orders/status';
 
 type Navigator = { push: (href: Href) => void };
 
-/** An order still in session needs the live screen; everything else the read-only detail. */
-const THREE_HOURS = 3 * 60 * 60;
+type OrderRoute =
+  | { pathname: '/end-order/[orderId]'; params: { orderId: string } }
+  | { pathname: '/hiring-stage/[orderId]'; params: { orderId: string } }
+  | { pathname: '/history/[orderId]'; params: { orderId: string } };
 
 const ORDER_PATH = /^\/orders\/([\da-f-]+)$/i;
 const CHARITY_PATH = /^\/charities\/([\da-f-]+)$/i;
@@ -36,24 +43,27 @@ export function routeOfReference(referenceUrl: string | null | undefined): Href 
   return statics[referenceUrl] ?? null;
 }
 
+/** A scheduled booking has one action screen even before its start time arrives. */
+export const orderRouteFor = (order: OrderModel, orderId: string): OrderRoute => {
+  if (isBookedSession(order) || isAwaitingReconciliation(order)) {
+    return { pathname: '/end-order/[orderId]', params: { orderId } };
+  }
+  if (isLiveSession(order)) {
+    return { pathname: '/hiring-stage/[orderId]', params: { orderId } };
+  }
+  return { pathname: '/history/[orderId]', params: { orderId } };
+};
+
 /**
  * Shared by the history list and a notification tap so the two entries cannot
- * drift apart on which screen an order should open.
+ * drift apart on which screen an order should open. The order's status—not the
+ * current clock—decides the destination.
  */
 export async function openOrderById(orderId: string, router: Navigator): Promise<void> {
   try {
-    const detail = (await orderService.getDetailById(orderId)).content;
-    const hasFeedback = (detail.ratings ?? []).length > 0 || (detail.reports ?? []).length > 0;
-    if (!hasFeedback) {
-      const fullOrder = (await orderService.getById(orderId)).content;
-      const secondsToFinish = secondsBetween(new Date().toISOString(), fullOrder.timeFinish);
-      if (secondsToFinish >= -THREE_HOURS) {
-        router.push({ pathname: '/end-order/[orderId]', params: { orderId } });
-        return;
-      }
-    }
+    const order = (await orderService.getById(orderId)).content;
+    router.push(orderRouteFor(order, orderId));
   } catch {
-    // Fall through to the read-only detail screen.
+    router.push({ pathname: '/history/[orderId]', params: { orderId } });
   }
-  router.push({ pathname: '/history/[orderId]', params: { orderId } });
 }

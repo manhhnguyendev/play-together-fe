@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { orderService } from '@/api/services/orders';
 import { CancelOrderDialog } from '@/components/orders/CancelOrderDialog';
 import { OrderParties } from '@/components/orders/OrderParties';
@@ -42,6 +43,7 @@ export default function HiringNegotiatingScreen() {
   const orderId = typeof params.orderId === 'string' ? params.orderId : '';
 
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const expiredHandled = useRef(false);
 
   const orderQuery = useQuery({
@@ -58,14 +60,25 @@ export default function HiringNegotiatingScreen() {
     mutationFn: (reason: string) =>
       orderService.cancel(order!.id, { reason }),
     onSuccess: () => {
+      setCancelError(null);
       setCancelOpen(false);
       router.replace('/(tabs)/home');
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        setCancelError(error.message || 'Lý do hủy chưa hợp lệ.');
+        return;
+      }
       toast.show(
         error instanceof Error ? error.message : 'Không thể hủy yêu cầu.',
         'error',
-      ),
+      );
+    },
   });
 
   useEffect(() => {
@@ -73,6 +86,11 @@ export default function HiringNegotiatingScreen() {
     if (order.status === 'Starting') {
       router.replace({
         pathname: '/hiring-stage/[orderId]',
+        params: { orderId: order.id },
+      });
+    } else if (order.status === 'Scheduled') {
+      router.replace({
+        pathname: '/end-order/[orderId]',
         params: { orderId: order.id },
       });
     } else if (isFinishedOrderStatus(order.status)) {
@@ -138,9 +156,13 @@ export default function HiringNegotiatingScreen() {
               Đang chờ {order.toUser?.name ?? 'người chơi'} chấp thuận
             </Text>
             <Text style={[styles.countdownValue, type.display]}>
-              {formatCountdownShort(remaining)}
+              {remaining > 0
+                ? formatCountdownShort(remaining)
+                : 'Đã hết hạn chờ phản hồi'}
             </Text>
-            <Text style={styles.countdownLabel}>Yêu cầu sẽ bị hủy sau</Text>
+            <Text style={styles.countdownLabel}>
+              {remaining > 0 ? 'Yêu cầu sẽ bị hủy sau' : 'Hệ thống đang cập nhật yêu cầu'}
+            </Text>
           </View>
 
           <OrderParties left={order.user} right={order.toUser} />
@@ -170,7 +192,10 @@ export default function HiringNegotiatingScreen() {
             label="Hủy yêu cầu"
             variant="danger"
             size="md"
-            onPress={() => setCancelOpen(true)}
+            onPress={() => {
+              setCancelError(null);
+              setCancelOpen(true);
+            }}
           />
         </View>
       </View>
@@ -180,8 +205,16 @@ export default function HiringNegotiatingScreen() {
         title="Hủy yêu cầu thuê đơn này?"
         placeholder="Nhập lý do hủy"
         loading={cancelMutation.isPending}
-        onDismiss={() => setCancelOpen(false)}
-        onConfirm={(reason) => cancelMutation.mutate(reason)}
+        error={cancelError}
+        onChangeText={() => setCancelError(null)}
+        onDismiss={() => {
+          setCancelError(null);
+          setCancelOpen(false);
+        }}
+        onConfirm={(reason) => {
+          setCancelError(null);
+          cancelMutation.mutate(reason);
+        }}
       />
     </SafeAreaView>
   );

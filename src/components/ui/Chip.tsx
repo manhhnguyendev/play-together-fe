@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, fonts, radius, spacing, type } from '@/theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 
 interface ChipProps {
   label: string;
@@ -10,19 +10,8 @@ interface ChipProps {
 }
 
 export function Chip({ label, selected = false, onPress, icon }: ChipProps) {
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={label}
-      accessibilityState={onPress ? { selected } : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.selected,
-        pressed && onPress && styles.pressed,
-      ]}
-    >
+  const content = (
+    <>
       {icon ? (
         <Ionicons
           name={icon}
@@ -30,9 +19,30 @@ export function Chip({ label, selected = false, onPress, icon }: ChipProps) {
           color={selected ? colors.textOnPrimary : colors.textMuted}
         />
       ) : null}
-      <Text style={[styles.label, selected && styles.selectedLabel]}>
+      <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1}>
         {label}
       </Text>
+    </>
+  );
+
+  if (!onPress) {
+    return <View style={[styles.chip, selected && styles.selected]}>{content}</View>;
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      aria-pressed={selected}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}
+    >
+      {content}
     </Pressable>
   );
 }
@@ -43,7 +53,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 36,
+    minWidth: touchTarget,
+    minHeight: touchTarget,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,

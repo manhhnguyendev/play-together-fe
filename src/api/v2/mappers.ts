@@ -322,7 +322,8 @@ export const toLegacyOnlineHour = (window: {
 export const toLegacyOrder = (order: OrderView): OrderModel => {
   const feeRatio = order.feeBps / 10_000;
   const finalPrices =
-    order.playerPayout ?? Math.round(order.totalPrice * (1 - feeRatio));
+    order.playerPayout ??
+    order.totalPrice - Math.round(order.totalPrice * feeRatio);
 
   return {
     id: order.id,
@@ -340,6 +341,10 @@ export const toLegacyOrder = (order: OrderView): OrderModel => {
     totalTimes: order.hours,
     totalPrices: order.totalPrice,
     finalPrices,
+    playerPayout: order.playerPayout,
+    settledAmount: order.settledAmount,
+    refundedAmount: order.refundedAmount,
+    escrowStatus: order.escrowStatus,
     status: toLegacyOrderStatus(order.status, order),
     timeStart: order.startsAt ?? ZERO_DATE,
     timeFinish: order.scheduledEndAt ?? ZERO_DATE,

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, control, fonts, radius, spacing, touchTarget, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_ICON_SLOT,
@@ -94,6 +94,9 @@ export function DatePickerField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label ? `${label}: chọn ngày` : 'Chọn ngày'}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        aria-invalid={error ? true : undefined}
         onPress={openPicker}
         style={({ pressed }) => [
           floating ? styles.floatingBox : styles.field,
@@ -139,7 +142,7 @@ export function DatePickerField({
           </>
         )}
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
       <Modal
         visible={open}
@@ -157,7 +160,7 @@ export function DatePickerField({
           <SafeAreaView style={styles.sheet} edges={['bottom']}>
             <View style={styles.sheetHeader}>
               <Pressable
-                hitSlop={hitSlop.md}
+                style={styles.headerAction}
                 accessibilityRole="button"
                 accessibilityLabel="Huỷ chọn ngày"
                 onPress={() => setOpen(false)}
@@ -166,7 +169,7 @@ export function DatePickerField({
               </Pressable>
               <Text style={styles.sheetTitle}>{label ?? 'Chọn ngày'}</Text>
               <Pressable
-                hitSlop={hitSlop.md}
+                style={styles.headerAction}
                 accessibilityRole="button"
                 accessibilityLabel="Xác nhận ngày đã chọn"
                 onPress={confirm}
@@ -179,14 +182,17 @@ export function DatePickerField({
               <ScrollView
                 style={styles.column}
                 showsVerticalScrollIndicator={false}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Ngày"
               >
                 <Text style={styles.columnTitle}>Ngày</Text>
                 {days.map((item) => (
                   <Pressable
                     key={item}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={`Ngày ${item}`}
-                    accessibilityState={{ selected: item === day }}
+                    accessibilityState={{ checked: item === day }}
+                    aria-checked={item === day}
                     onPress={() => setDay(item)}
                     style={[styles.cell, item === day && styles.cellActive]}
                   >
@@ -205,14 +211,17 @@ export function DatePickerField({
               <ScrollView
                 style={styles.column}
                 showsVerticalScrollIndicator={false}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Tháng"
               >
                 <Text style={styles.columnTitle}>Tháng</Text>
                 {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => (
                   <Pressable
                     key={item}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={`Tháng ${item}`}
-                    accessibilityState={{ selected: item === month }}
+                    accessibilityState={{ checked: item === month }}
+                    aria-checked={item === month}
                     onPress={() => setMonth(item)}
                     style={[styles.cell, item === month && styles.cellActive]}
                   >
@@ -231,14 +240,17 @@ export function DatePickerField({
               <ScrollView
                 style={styles.column}
                 showsVerticalScrollIndicator={false}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Năm"
               >
                 <Text style={styles.columnTitle}>Năm</Text>
                 {years.map((item) => (
                   <Pressable
                     key={item}
-                    accessibilityRole="button"
+                    accessibilityRole="radio"
                     accessibilityLabel={`Năm ${item}`}
-                    accessibilityState={{ selected: item === year }}
+                    accessibilityState={{ checked: item === year }}
+                    aria-checked={item === year}
                     onPress={() => setYear(item)}
                     style={[styles.cell, item === year && styles.cellActive]}
                   >
@@ -368,6 +380,12 @@ const styles = StyleSheet.create({
     fontSize: type.bodyLarge.fontSize,
     color: colors.text,
   },
+  headerAction: {
+    minWidth: touchTarget,
+    minHeight: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cancel: {
     fontFamily: fonts.regular,
     fontSize: type.bodySmall.fontSize,
@@ -397,7 +415,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   cell: {
-    height: 42,
+    height: touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.xs,

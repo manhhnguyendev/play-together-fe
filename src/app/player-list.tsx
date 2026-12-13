@@ -8,6 +8,7 @@ import {
   resolvePlayerListSource,
   usePlayerListSource,
 } from '@/features/discovery/playerListSources';
+import { useAppRouter } from '@/hooks/useAppRouter';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/auth';
@@ -24,6 +25,7 @@ export default function PlayerListScreen() {
     source?: string | string[];
   }>();
   const source = resolvePlayerListSource(sourceParam);
+  const router = useAppRouter();
   const { gutter, contentStyle, columns } = useResponsive();
   const user = useAuthStore((state) => state.user);
   const userId = user?.id ?? '';
@@ -47,7 +49,14 @@ export default function PlayerListScreen() {
   const refreshControl = usePullRefresh(listQuery);
 
 
-  const seeding = source === 'recommend' && !canRecommend && !seeds.isError;
+  const seeding =
+    source === 'recommend' &&
+    Boolean(userId) &&
+    !canRecommend &&
+    !seeds.isError &&
+    (seeds.isLoading || !seeds.isFetched);
+  const recommendationNotReady =
+    source === 'recommend' && Boolean(userId) && seeds.isFetched && !canRecommend;
   const players = listQuery.data ?? [];
   const failed = source === 'recommend' && seeds.isError ? seeds : listQuery;
 
@@ -63,10 +72,24 @@ export default function PlayerListScreen() {
           title="Không có dữ liệu"
           description="Danh sách chỉ hiện khi mở từ một mục trên trang Chủ."
         />
+      ) : source === 'recommend' && !userId ? (
+        <EmptyState
+          icon="person-outline"
+          title="Cần đăng nhập"
+          description="Đề xuất là danh sách theo từng người dùng."
+          actionLabel="Đăng nhập"
+          onAction={() => router.replace('/(auth)/login')}
+        />
       ) : failed.isError ? (
         <ErrorView error={failed.error} onRetry={() => failed.refetch()} />
-      ) : seeding || (!listQuery.data && listQuery.isPending) ? (
+      ) : seeding || listQuery.isLoading ? (
         <ListSkeleton rows={4} />
+      ) : recommendationNotReady ? (
+        <EmptyState
+          icon="sparkles-outline"
+          title="Chưa đủ dữ liệu để đề xuất"
+          description="Hãy thử lại sau khi top người chơi đã có đủ năm hồ sơ."
+        />
       ) : players.length === 0 ? (
         <EmptyState
           icon="people-outline"

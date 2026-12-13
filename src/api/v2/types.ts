@@ -145,6 +145,8 @@ export interface OrderView {
   totalPrice: number;
   feeBps: number;
   playerPayout: number | null;
+  settledAmount: number | null;
+  refundedAmount: number | null;
   message: string;
   reason: string | null;
   closeReason: OrderCloseReason | null;
@@ -210,9 +212,21 @@ export interface DepositView {
   mock: boolean;
 }
 
+export type WithdrawalStatus = 'PENDING' | 'PAID' | 'REJECTED' | 'CANCELLED';
+
 export interface WithdrawalView {
   id: string;
-  status: string;
+  amount: number;
+  status: WithdrawalStatus;
+  provider: string;
+  note: string | null;
+  createdAt: string;
+  processedAt: string | null;
+}
+
+export interface WithdrawalRequestResult {
+  id: string;
+  status: WithdrawalStatus;
 }
 
 export interface GameView {

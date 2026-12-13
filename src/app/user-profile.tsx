@@ -32,10 +32,10 @@ import {
 import { pickAvatar, pickGalleryImages, type PickedImage } from '@/features/profile/pickImages';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField, displayNameError } from '@/lib/formValidators';
 import { PROVINCES } from '@/lib/provinces';
 import { queryKeys } from '@/lib/queryKeys';
 import { toCalendarDate, parseCalendarDate } from '@/lib/format';
-import { messages } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
 import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
@@ -64,6 +64,13 @@ export default function UserProfileScreen() {
   const [avatar, setAvatar] = useState(user?.avatar ?? '');
   const [avatarDraft, setAvatarDraft] = useState<PickedImage | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [cityError, setCityError] = useState<string | null>(null);
+  const [birthdayError, setBirthdayError] = useState<string | null>(null);
+  const [genderError, setGenderError] = useState<string | null>(null);
+  const [bioError, setBioError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [galleryError, setGalleryError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [addingImages, setAddingImages] = useState(false);
   const [preview, setPreview] = useState<ImageModel | null>(null);
@@ -81,6 +88,14 @@ export default function UserProfileScreen() {
     setDescription(user.description ?? '');
     setAvatar(user.avatar ?? '');
     setAvatarDraft(null);
+    setNameError(null);
+    setCityError(null);
+    setBirthdayError(null);
+    setGenderError(null);
+    setBioError(null);
+    setAvatarError(null);
+    setGalleryError(null);
+    setProfileError(null);
   }, [user]);
 
   const imagesQuery = useQuery({
@@ -102,16 +117,27 @@ export default function UserProfileScreen() {
     error instanceof ApiError ? error.message : fallback;
 
   const chooseAvatar = async () => {
+    setAvatarError(null);
     try {
       const picked = await pickAvatar();
       if (picked) setAvatarDraft(picked);
     } catch (error) {
-      toast.show(messageOf(error, 'Không thể chọn ảnh'), 'error');
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 413 ||
+          error.status === 422)
+      ) {
+        setAvatarError(messageOf(error, 'Ảnh chưa hợp lệ, vui lòng chọn ảnh khác.'));
+      } else {
+        toast.show(messageOf(error, 'Không thể chọn ảnh'), 'error');
+      }
     }
   };
 
   const addGalleryImages = async () => {
     if (addingImages) return;
+    setGalleryError(null);
     try {
       const picked = await pickGalleryImages();
       if (picked.length === 0) return;
@@ -126,7 +152,21 @@ export default function UserProfileScreen() {
       });
       toast.show('Thêm thành công!', 'success');
     } catch (error) {
-      toast.show(messageOf(error, 'Thêm ảnh thất bại'), 'error');
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 413 ||
+          error.status === 422 ||
+          (error.status === 409 && error.code === 'conflict'))
+      ) {
+        setGalleryError(
+          error.status === 409
+            ? 'Bạn chỉ có thể lưu tối đa 10 hình ảnh.'
+            : messageOf(error, 'Ảnh chưa hợp lệ, vui lòng chọn ảnh khác.'),
+        );
+      } else {
+        toast.show(messageOf(error, 'Thêm ảnh thất bại'), 'error');
+      }
     } finally {
       setAddingImages(false);
     }
@@ -148,11 +188,15 @@ export default function UserProfileScreen() {
   const save = async () => {
     if (saving) return;
     const trimmedName = name.trim();
-    if (!trimmedName) {
-      setNameError(messages.nameNull);
-      return;
-    }
-    setNameError(null);
+    const nameValidation = displayNameError(name);
+    setNameError(nameValidation);
+    setCityError(null);
+    setBirthdayError(null);
+    setGenderError(null);
+    setBioError(null);
+    setAvatarError(null);
+    setProfileError(null);
+    if (nameValidation) return;
 
     setSaving(true);
     try {
@@ -171,7 +215,44 @@ export default function UserProfileScreen() {
       toast.show('Cập nhật thông tin thành công', 'success');
       router.back();
     } catch (error) {
-      toast.show(messageOf(error, 'Cập nhật thất bại'), 'error');
+      if (
+        error instanceof ApiError &&
+        (error.code === 'no_file_uploaded' ||
+          error.code === 'unsupported_image_type' ||
+          error.code === 'image_too_large' ||
+          error.status === 413)
+      ) {
+        setAvatarError(
+          messageOf(error, 'Ảnh chưa hợp lệ, vui lòng chọn ảnh khác.'),
+        );
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, [
+          'name',
+          'city',
+          'dateOfBirth',
+          'gender',
+          'bio',
+          'avatarUrl',
+        ]);
+        if (field === 'name') setNameError(error.message);
+        else if (field === 'city') setCityError(error.message);
+        else if (field === 'dateOfBirth') setBirthdayError(error.message);
+        else if (field === 'gender') setGenderError(error.message);
+        else if (field === 'bio') setBioError(error.message);
+        else if (field === 'avatarUrl') setAvatarError(error.message);
+        else {
+          setProfileError(
+            messageOf(error, 'Thông tin hồ sơ chưa hợp lệ, vui lòng kiểm tra lại.'),
+          );
+        }
+      } else {
+        toast.show(messageOf(error, 'Cập nhật thất bại'), 'error');
+      }
     } finally {
       setSaving(false);
     }
@@ -206,15 +287,22 @@ export default function UserProfileScreen() {
               >
                 <Ionicons name="camera" size={18} color={colors.text} />
               </Pressable>
+              {avatarError ? (
+                <Text style={[styles.fieldError, styles.avatarError]} accessibilityRole="alert">
+                  {avatarError}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.card}>
               <View style={styles.imagesHeader}>
-                <Text style={[styles.imagesTitle, type.title3]}>Hình ảnh</Text>
+                <Text style={[styles.imagesTitle, type.title3]} numberOfLines={1}>Hình ảnh</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Thêm ảnh"
                   accessibilityState={{ disabled: addingImages }}
+                  aria-disabled={addingImages}
+                  aria-busy={addingImages}
                   hitSlop={hitSlop.sm}
                   disabled={addingImages}
                   onPress={() => void addGalleryImages()}
@@ -257,7 +345,7 @@ export default function UserProfileScreen() {
                   images.map((image) => (
                     <Pressable
                       key={image.id}
-                      accessibilityRole="image"
+                      accessibilityRole="button"
                       accessibilityLabel="Xem ảnh lớn"
                       onPress={() => setPreview(image)}
                       style={({ pressed }) => pressed && styles.pressed}
@@ -272,6 +360,11 @@ export default function UserProfileScreen() {
                   ))
                 )}
               </ScrollView>
+              {galleryError ? (
+                <Text style={styles.fieldError} accessibilityRole="alert">
+                  {galleryError}
+                </Text>
+              ) : null}
             </View>
 
             <View style={[styles.card, styles.form]}>
@@ -284,6 +377,7 @@ export default function UserProfileScreen() {
                 onChangeText={(value) => {
                   setName(value);
                   if (value.trim()) setNameError(null);
+                  setProfileError(null);
                 }}
                 maxLength={30}
                 error={nameError}
@@ -295,7 +389,12 @@ export default function UserProfileScreen() {
                 placeholder="Chọn thành phố"
                 value={city}
                 options={CITY_OPTIONS}
-                onChange={setCity}
+                error={cityError}
+                onChange={(value) => {
+                  setCity(value);
+                  setCityError(null);
+                  setProfileError(null);
+                }}
               />
 
               <DatePickerField
@@ -303,7 +402,12 @@ export default function UserProfileScreen() {
                 label="Ngày sinh"
                 placeholder="Chọn ngày"
                 value={dateOfBirth}
-                onChange={setDateOfBirth}
+                error={birthdayError}
+                onChange={(date) => {
+                  setDateOfBirth(date);
+                  setBirthdayError(null);
+                  setProfileError(null);
+                }}
                 minimumYear={currentYear - 100}
                 maximumYear={currentYear + 1}
               />
@@ -314,26 +418,49 @@ export default function UserProfileScreen() {
                   <Chip
                     label="Nam"
                     selected={gender}
-                    onPress={() => setGender(true)}
+                    onPress={() => {
+                      setGender(true);
+                      setGenderError(null);
+                      setProfileError(null);
+                    }}
                   />
                   <Chip
                     label="Nữ"
                     selected={!gender}
-                    onPress={() => setGender(false)}
+                    onPress={() => {
+                      setGender(false);
+                      setGenderError(null);
+                      setProfileError(null);
+                    }}
                   />
                 </View>
+                {genderError ? (
+                  <Text style={styles.fieldError} accessibilityRole="alert">
+                    {genderError}
+                  </Text>
+                ) : null}
               </View>
 
               <TextField
                 label="Giới thiệu"
                 value={description}
-                onChangeText={setDescription}
+                onChangeText={(value) => {
+                  setDescription(value);
+                  setBioError(null);
+                  setProfileError(null);
+                }}
                 placeholder="Giới thiệu bản thân bạn"
                 maxLength={1000}
                 multiline
                 variant="floating"
+                error={bioError}
                 containerStyle={styles.description}
               />
+              {profileError ? (
+                <Text style={styles.fieldError} accessibilityRole="alert">
+                  {profileError}
+                </Text>
+              ) : null}
             </View>
           </View>
         </ScrollView>
@@ -407,6 +534,12 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   form: { gap: spacing.md },
+  fieldError: { color: colors.danger },
+  avatarError: {
+    maxWidth: 320,
+    marginTop: spacing.xs,
+    textAlign: 'center',
+  },
   pressed: { opacity: 0.65 },
   avatarWrap: {
     alignSelf: 'center',
@@ -416,8 +549,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -6,
     bottom: 0,
-    width: 36,
-    height: 36,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

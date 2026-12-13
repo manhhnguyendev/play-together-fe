@@ -33,12 +33,19 @@ export const setTokenRefreshHandler = (
 export class ApiError extends Error {
   status?: number;
   code?: string;
+  validationMessages?: readonly string[];
 
-  constructor(message: string, status?: number, code?: string) {
+  constructor(
+    message: string,
+    status?: number,
+    code?: string,
+    validationMessages?: readonly string[],
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.validationMessages = validationMessages;
   }
 }
 
@@ -129,17 +136,23 @@ const toApiError = (error: unknown): ApiError => {
     }
 
     if (data && typeof data === 'object') {
-      const validationMessage =
-        data.details?.errors?.[0] ??
-        (data.errors ? Object.values(data.errors).flat()[0] : undefined);
+      const validationMessages = [
+        ...(data.details?.errors ?? []),
+        ...Object.values(data.errors ?? {}).flat(),
+      ].filter((message): message is string => typeof message === 'string');
       const message =
         vietnameseMessageFor(data.code) ??
-        validationMessage ??
+        validationMessages[0] ??
         data.detail ??
         data.message ??
         data.title ??
         error.message;
-      return new ApiError(message, data.status ?? status, data.code);
+      return new ApiError(
+        message,
+        data.status ?? status,
+        data.code,
+        validationMessages,
+      );
     }
 
     if (!error.response) {

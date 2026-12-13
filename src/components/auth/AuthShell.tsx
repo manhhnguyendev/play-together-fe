@@ -17,7 +17,7 @@ import {
 } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, fonts, isDark, radius, shadow, spacing, type } from '@/theme';
+import { colors, fonts, isDark, radius, shadow, spacing, touchTarget, type } from '@/theme';
 
 const LOGO = require('../../../assets/images/logo_v2_text.png');
 
@@ -168,9 +168,9 @@ const styles = StyleSheet.create({
   back: {
     position: 'absolute',
     left: spacing.sm,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: touchTarget / 2,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

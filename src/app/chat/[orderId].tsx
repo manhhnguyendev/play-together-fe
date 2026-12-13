@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -11,9 +11,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { chatService } from '@/api/services/content';
 import { orderService } from '@/api/services/orders';
 import type { ChatModel } from '@/api/types';
@@ -26,6 +28,7 @@ import {
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
+import { apiValidationField } from '@/lib/formValidators';
 import { initialsOf } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
@@ -42,6 +45,8 @@ export default function ChatScreen() {
   const currentUser = useAuthStore((state) => state.user);
 
   const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState<string | null>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const orderQuery = useQuery({
     queryKey: queryKeys.order(orderId),
@@ -77,14 +82,49 @@ export default function ChatScreen() {
         });
       }
     },
-    onError: () => toast.show('Không thể gửi tin nhắn. Vui lòng thử lại.', 'error'),
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          (error.validationMessages?.length ?? 0) > 0)
+      ) {
+        const field = apiValidationField(error, ['message']);
+        setMessageError(
+          field === 'message'
+            ? 'Tin nhắn chưa hợp lệ, vui lòng kiểm tra lại.'
+            : error.message || 'Tin nhắn chưa hợp lệ, vui lòng kiểm tra lại.',
+        );
+        return;
+      }
+      toast.show('Không thể gửi tin nhắn. Vui lòng thử lại.', 'error');
+    },
   });
 
   const send = () => {
     const text = message.trim();
-    if (!text || !otherUser || sendMutation.isPending) return;
+    if (!text) {
+      setMessageError('Nhập nội dung trước khi gửi');
+      inputRef.current?.focus();
+      return;
+    }
+    if (!otherUser || sendMutation.isPending) return;
+    setMessageError(null);
     sendMutation.mutate(text);
   };
+
+  if (!orderId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="Không xác định được cuộc trò chuyện"
+          description="Đường dẫn thiếu mã lượt thuê, nên không biết bạn đang nhắn với ai."
+          actionLabel="Quay lại"
+          onAction={() => router.back()}
+        />
+      </SafeAreaView>
+    );
+  }
 
   if (orderQuery.isLoading) {
     return (
@@ -103,7 +143,6 @@ export default function ChatScreen() {
   }
 
   const chats = chatsQuery.data ?? [];
-  const canSend = Boolean(message.trim()) && !sendMutation.isPending;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -179,34 +218,47 @@ export default function ChatScreen() {
         <View
           style={[styles.inputBar, { paddingBottom: insets.bottom + spacing.sm }]}
         >
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            accessibilityLabel="Nhập tin nhắn"
-            placeholder="Nhập tin nhắn"
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
-            multiline
-            maxLength={500}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Gửi tin nhắn"
-            accessibilityState={{ disabled: !canSend }}
-            onPress={send}
-            disabled={!canSend}
-            style={({ pressed }) => [
-              styles.sendButton,
-              !canSend && styles.sendButtonDisabled,
-              pressed && canSend && styles.pressed,
-            ]}
-          >
-            <Ionicons
-              name="send"
-              size={20}
-              color={canSend ? colors.textOnPrimary : colors.textFaint}
+          {messageError ? (
+            <Text style={styles.inputError} accessibilityRole="alert">
+              {messageError}
+            </Text>
+          ) : null}
+          <View style={styles.composerRow}>
+            <TextInput
+              ref={inputRef}
+              value={message}
+              onChangeText={(value) => {
+                setMessage(value);
+                if (value.trim()) setMessageError(null);
+              }}
+              accessibilityLabel="Nhập tin nhắn"
+              aria-invalid={messageError ? true : undefined}
+              placeholder="Nhập tin nhắn"
+              placeholderTextColor={colors.textFaint}
+              style={styles.input}
+              multiline
+              maxLength={500}
             />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Gửi tin nhắn"
+              accessibilityState={{ disabled: sendMutation.isPending, busy: sendMutation.isPending }}
+              aria-disabled={sendMutation.isPending}
+              aria-busy={sendMutation.isPending}
+              onPress={send}
+              disabled={sendMutation.isPending}
+              style={({ pressed }) => [
+                styles.sendButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name="send"
+                size={20}
+                color={colors.textOnPrimary}
+              />
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -230,7 +282,11 @@ function ChatBubble({
   if (isMine) {
     return (
       <View style={[styles.bubbleRow, styles.bubbleRowMine]}>
-        <View style={[styles.bubble, styles.bubbleMine, { maxWidth: bubbleMaxWidth }]}>
+        <View
+          accessible
+          accessibilityLabel={`Tin nhắn của bạn: ${chat.message}`}
+          style={[styles.bubble, styles.bubbleMine, { maxWidth: bubbleMaxWidth }]}
+        >
           <Text style={[styles.bubbleTextMine, type.bodySmall]}>{chat.message}</Text>
         </View>
       </View>
@@ -251,7 +307,11 @@ function ChatBubble({
           <Text style={styles.bubbleAvatarText}>{initialsOf(name)}</Text>
         )}
       </View>
-      <View style={[styles.bubble, styles.bubbleOther, { maxWidth: bubbleMaxWidth }]}>
+      <View
+        accessible
+        accessibilityLabel={`Tin nhắn từ ${name}: ${chat.message}`}
+        style={[styles.bubble, styles.bubbleOther, { maxWidth: bubbleMaxWidth }]}
+      >
         <Text style={[styles.bubbleTextOther, type.bodySmall]}>{chat.message}</Text>
       </View>
     </View>
@@ -350,14 +410,23 @@ const styles = StyleSheet.create({
   bubbleTextMine: { color: colors.textOnPrimary },
   bubbleTextOther: { color: colors.text },
   inputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.xs,
+    gap: 4,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
+  },
+  composerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.xs,
+  },
+  inputError: {
+    fontFamily: fonts.regular,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.danger,
   },
   input: {
     flex: 1,
@@ -375,12 +444,11 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   sendButton: {
-    width: 44,
-    height: 44,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primaryFill,
   },
-  sendButtonDisabled: { backgroundColor: colors.primarySoft },
 });

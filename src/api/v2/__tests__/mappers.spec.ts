@@ -1,4 +1,5 @@
 import {
+  toLegacyOrder,
   toLegacyOrderStatus,
   toLegacyUserBalance,
   toLegacyUserStatus,
@@ -128,6 +129,80 @@ describe('toLegacyOrderStatus', () => {
     expect(toWireOrderStatus('Reject')).toBe('CLOSED');
     expect(toWireOrderStatus('Player Finish Soon')).toBe('ENDED_EARLY');
     expect(toWireOrderStatus('')).toBeUndefined();
+  });
+});
+
+describe('order settlement fields', () => {
+  const order = (part: Partial<OrderView> = {}): OrderView => ({
+    id: 'o-1',
+    status: 'ENDED_EARLY',
+    hours: 2,
+    hourlyRate: 40_000,
+    totalPrice: 80_000,
+    feeBps: 1_000,
+    playerPayout: 50_400,
+    settledAmount: 56_000,
+    refundedAmount: 24_000,
+    message: '',
+    reason: null,
+    closeReason: null,
+    endedEarlyBy: 'HIRER',
+    respondBy: '2026-11-28T10:00:00.000Z',
+    startsAt: '2026-11-28T08:00:00.000Z',
+    scheduledEndAt: '2026-11-28T10:00:00.000Z',
+    endedAt: '2026-11-28T09:00:00.000Z',
+    disputedAt: null,
+    disputeDeadlineAt: null,
+    createdAt: '2026-11-28T07:00:00.000Z',
+    updatedAt: '2026-11-28T09:00:00.000Z',
+    hirer: summary({}),
+    player: summary({}),
+    games: [],
+    canRate: true,
+    hasRated: false,
+    escrowStatus: 'PARTIALLY_SETTLED',
+    ...part,
+  });
+
+  it('preserves the actual payout and escrow settlement instead of only a projection', () => {
+    const mapped = toLegacyOrder(order());
+    expect(mapped.playerPayout).toBe(50_400);
+    expect(mapped.settledAmount).toBe(56_000);
+    expect(mapped.refundedAmount).toBe(24_000);
+    expect(mapped.escrowStatus).toBe('PARTIALLY_SETTLED');
+    expect(mapped.finalPrices).toBe(50_400);
+  });
+
+  it('rounds the projected fee like the backend for a small amount', () => {
+    const mapped = toLegacyOrder(
+      order({
+        totalPrice: 5,
+        feeBps: 1_000,
+        playerPayout: null,
+        settledAmount: null,
+        refundedAmount: null,
+        escrowStatus: 'NONE',
+      }),
+    );
+    expect(mapped.finalPrices).toBe(4);
+  });
+
+  it('keeps absent settlement values absent for a closed order with no escrow', () => {
+    const mapped = toLegacyOrder(
+      order({
+        status: 'CLOSED',
+        closeReason: 'EXPIRED',
+        endedEarlyBy: null,
+        playerPayout: null,
+        settledAmount: null,
+        refundedAmount: null,
+        escrowStatus: 'NONE',
+      }),
+    );
+    expect(mapped.playerPayout).toBeNull();
+    expect(mapped.settledAmount).toBeNull();
+    expect(mapped.refundedAmount).toBeNull();
+    expect(mapped.escrowStatus).toBe('NONE');
   });
 });
 

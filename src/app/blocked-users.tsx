@@ -15,7 +15,7 @@ import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function BlockedUsersScreen() {
   const toast = useToast();
@@ -102,6 +102,7 @@ function BlockedRow({
         accessibilityRole="button"
         accessibilityLabel={`Bỏ chặn ${entry.user.name}`}
         accessibilityState={{ disabled }}
+        aria-disabled={disabled}
         hitSlop={hitSlop.md}
         disabled={disabled}
         onPress={onUnblock}
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   meta: { color: colors.textMuted },
   unblock: {
     paddingHorizontal: spacing.md,
-    minHeight: 36,
+    minHeight: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

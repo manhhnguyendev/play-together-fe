@@ -162,6 +162,7 @@ export interface IsPlayerModel {
 }
 
 export interface ServiceUserModel {
+  isPlayer: boolean;
   pricePerHour: number;
   maxHourHire: number;
 }
@@ -259,6 +260,7 @@ export interface CreateOnlineHourModel {
 export interface UpdateOnlineHourModel {
   fromHour: number;
   toHour: number;
+  dayInWeek: number;
 }
 
 export interface OrderUserModel {
@@ -283,6 +285,10 @@ export interface OrderModel {
   totalTimes: number;
   totalPrices: number;
   finalPrices: number;
+  playerPayout: number | null;
+  settledAmount: number | null;
+  refundedAmount: number | null;
+  escrowStatus: 'NONE' | 'HELD' | 'SETTLED' | 'REFUNDED' | 'PARTIALLY_SETTLED';
   status: string;
   timeStart: string;
   timeFinish: string;

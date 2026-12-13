@@ -11,12 +11,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { charityService } from '@/api/services/content';
 import { userService } from '@/api/services/users';
 import {
   AppBar,
   Button,
   DetailSkeleton,
+  EmptyState,
   ErrorView,
   FLOAT_BAND_STYLE,
   TextField,
@@ -25,6 +27,11 @@ import {
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatNumber, formatVnd, parseAmount } from '@/lib/format';
+import {
+  apiValidationField,
+  charityAmountError,
+  requiredTextError,
+} from '@/lib/formValidators';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
 import { colors, fonts, radius, spacing, type } from '@/theme';
@@ -42,7 +49,10 @@ export default function CharityDonateScreen() {
     typeof params.charityId === 'string' ? params.charityId : '';
 
   const [moneyText, setMoneyText] = useState('');
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const charityQuery = useQuery({
@@ -61,25 +71,33 @@ export default function CharityDonateScreen() {
     balanceQuery.data?.activeBalance ?? user?.userBalance.activeBalance ?? 0;
   const charity = charityQuery.data;
 
+  if (!charityId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Gửi tiền từ thiện" />
+        <EmptyState
+          icon="heart-outline"
+          title="Không xác định được quỹ từ thiện"
+          description="Đường dẫn thiếu mã quỹ, nên màn này không có nơi để gửi tiền."
+          actionLabel="Về danh sách quỹ"
+          onAction={() => router.replace('/(tabs)/charity')}
+        />
+      </SafeAreaView>
+    );
+  }
+
   const submit = async () => {
     if (submitting) return;
     const amount = parseAmount(moneyText);
-    if (!moneyText.trim()) {
-      toast.show('Vui lòng nhập số tiền!', 'error');
-      return;
-    }
-    if (amount < 1000) {
-      toast.show('Số tiền gửi từ thiện tối thiểu là 1.000đ', 'error');
-      return;
-    }
-    if (!message.trim()) {
-      toast.show('Vui lòng nhập lời nhắn!', 'error');
-      return;
-    }
-    if (amount > activeBalance) {
-      toast.show('Số dư khả dụng không đủ!', 'error');
-      return;
-    }
+    const validation = charityAmountError(moneyText, activeBalance);
+    const messageValidation = requiredTextError(
+      message,
+      'Vui lòng nhập lời nhắn',
+    );
+    setAmountError(validation);
+    setMessageError(messageValidation);
+    setSubmitError(null);
+    if (validation || messageValidation) return;
 
     setSubmitting(true);
     try {
@@ -88,13 +106,61 @@ export default function CharityDonateScreen() {
         message: message.trim(),
       });
       toast.show('Gửi từ thiện thành công', 'success');
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.userBalance(userId),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['users', 'transactions'] });
-      router.replace('/transactions');
-    } catch {
-      toast.show('Gửi từ thiện thất bại', 'error');
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.userBalance(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.charity(charityId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['charities'] as const,
+        }),
+      ]);
+      router.replace('/(tabs)/charity');
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'charity_inactive' || error.code === 'charity_not_found')
+      ) {
+        toast.show(error.message, 'error');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'donation_too_small' ||
+          error.code === 'insufficient_balance')
+      ) {
+        setAmountError(error.message || 'Số tiền từ thiện chưa hợp lệ.');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, ['amount', 'message']);
+        if (field === 'amount') {
+          setAmountError(error.message || 'Số tiền từ thiện chưa hợp lệ.');
+        } else if (field === 'message') {
+          setMessageError(error.message || 'Lời nhắn chưa hợp lệ.');
+        } else {
+          setSubmitError(
+            error.message || 'Chưa thể gửi tiền từ thiện, vui lòng kiểm tra lại.',
+          );
+        }
+      } else if (
+        error instanceof ApiError &&
+        error.status === 409
+      ) {
+        setSubmitError(
+          error.message || 'Chưa thể gửi tiền từ thiện, vui lòng kiểm tra lại.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Gửi từ thiện thất bại',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -143,15 +209,18 @@ export default function CharityDonateScreen() {
                   <TextField
                     value={moneyText}
                     accessibilityLabel="Nhập số tiền từ thiện"
-                    onChangeText={(value) =>
+                    onChangeText={(value) => {
                       setMoneyText(
                         parseAmount(value) ? formatNumber(parseAmount(value)) : '',
-                      )
-                    }
+                      );
+                      if (amountError) setAmountError(null);
+                      setSubmitError(null);
+                    }}
                     keyboardType="number-pad"
                     label="Số tiền"
                     variant="floating"
-                    maxLength={10}
+                    maxLength={13}
+                    error={amountError}
                     containerStyle={styles.amountInput}
                   />
                   <Text style={styles.unit}>đ</Text>
@@ -161,13 +230,23 @@ export default function CharityDonateScreen() {
                   label="Lời nhắn"
                   value={message}
                   accessibilityLabel="Nhập lời nhắn của bạn"
-                  onChangeText={setMessage}
+                  onChangeText={(value) => {
+                    setMessage(value);
+                    setSubmitError(null);
+                    if (messageError) setMessageError(null);
+                  }}
                   placeholder="Gửi một lời nhắn đến cộng đồng"
                   maxLength={1000}
                   multiline
                   variant="floating"
+                  error={messageError}
                   containerStyle={styles.messageInput}
                 />
+                {submitError ? (
+                  <Text style={[type.bodySmall, styles.fieldError]} accessibilityRole="alert">
+                    {submitError}
+                  </Text>
+                ) : null}
               </View>
             </View>
           </ScrollView>
@@ -229,6 +308,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   messageInput: { minHeight: 260 },
+  fieldError: { color: colors.danger },
   footer: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,

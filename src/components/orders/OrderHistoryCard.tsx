@@ -2,8 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OrderModel } from '@/api/types';
 import {
-  isClosedOrder,
-  orderHirerFinalPrice,
+  orderMoneyBreakdown,
   orderStatusColor,
   orderStatusLabel,
 } from '@/features/orders/status';
@@ -13,7 +12,7 @@ import {
   formatVnd,
   isEmptyDate,
 } from '@/lib/format';
-import { colors, fonts, hitSlop, spacing, type } from '@/theme';
+import { colors, fonts, hitSlop, spacing, touchTarget, type } from '@/theme';
 
 interface OrderHistoryCardProps {
   order: OrderModel;
@@ -36,34 +35,57 @@ export function OrderHistoryCard({
   const canReorder =
     order.toUserId !== currentUserId &&
     !['Processing', 'Starting', 'Finish'].includes(order.status);
+  const money = orderMoneyBreakdown(order);
+  const amountText = !money.isFinal
+    ? `Dự kiến ${formatVnd(isHirer ? money.bookedAmount : money.playerPayout)}`
+    : money.state === 'refunded'
+      ? isHirer
+        ? `+ ${formatVnd(money.refundAmount)}`
+        : formatVnd(0)
+      : money.state === 'not_charged'
+        ? formatVnd(0)
+        : isHirer
+          ? `− ${formatVnd(money.serviceAmount)}`
+          : `+ ${formatVnd(money.playerPayout)}`;
+  const amountColor = !money.isFinal
+    ? colors.textSecondary
+    : money.state === 'refunded'
+      ? isHirer
+        ? colors.success
+        : colors.textMuted
+      : money.state === 'not_charged'
+        ? colors.textMuted
+        : isHirer
+          ? colors.danger
+          : colors.success;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Lượt thuê với ${
-        otherParty?.name ?? 'người chơi'
-      }, ${orderStatusLabel(order.status)}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.75 }]}
-    >
-      <View style={styles.topRow}>
-        <View style={styles.nameBlock}>
-          <Text style={styles.name} numberOfLines={1}>
-            {otherParty?.name ?? 'Người chơi'}
-          </Text>
-          <Text style={styles.date}>
-            {formatDate(timeSource)}, {formatTime(timeSource)}
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Lượt thuê với ${
+          otherParty?.name ?? 'người chơi'
+        }, ${orderStatusLabel(order.status)}, ${amountText}`}
+        onPress={onPress}
+        style={({ pressed }) => pressed && { opacity: 0.75 }}
+      >
+        <View style={styles.topRow}>
+          <View style={styles.nameBlock}>
+            <Text style={styles.name} numberOfLines={1}>
+              {otherParty?.name ?? 'Người chơi'}
+            </Text>
+            <Text style={styles.date} numberOfLines={1}>
+              {formatDate(timeSource)}, {formatTime(timeSource)}
+            </Text>
+          </View>
+          <Text
+            style={[styles.amount, { color: amountColor }]}
+            numberOfLines={2}
+          >
+            {amountText}
           </Text>
         </View>
-        {!isClosedOrder(order.status) ? (
-          <Text style={styles.amount}>
-            {isHirer ? '− ' : '+ '}
-            {formatVnd(
-              isHirer ? orderHirerFinalPrice(order) : order.finalPrices,
-            )}
-          </Text>
-        ) : null}
-      </View>
+      </Pressable>
 
       <View style={styles.bottomRow}>
         {canReorder && onReorder ? (
@@ -85,11 +107,14 @@ export function OrderHistoryCard({
         ) : (
           <View />
         )}
-        <Text style={[styles.status, { color: orderStatusColor(order.status) }]}>
+        <Text
+          style={[styles.status, { color: orderStatusColor(order.status) }]}
+          numberOfLines={1}
+        >
           {orderStatusLabel(order.status)}
         </Text>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -118,16 +143,22 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   amount: {
+    flexShrink: 1,
     fontFamily: fonts.semibold,
     fontSize: type.bodyLarge.fontSize,
     color: colors.text,
+    textAlign: 'right',
   },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  reorder: { flexDirection: 'row', alignItems: 'center' },
+  reorder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: touchTarget,
+  },
   reorderText: {
     fontFamily: fonts.medium,
     fontSize: type.bodySmall.fontSize,

@@ -4,12 +4,14 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { authService } from '@/api/services/auth';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import {
@@ -22,10 +24,12 @@ import {
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/auth';
+import { apiValidationField } from '@/lib/formValidators';
 import {
   messages,
-  PASSWORD_REGEX,
   validateConfirmPassword,
+  validateLoginPassword,
+  validateStrongPassword,
 } from '@/lib/validators';
 import { colors, radius, spacing } from '@/theme';
 
@@ -44,6 +48,7 @@ export default function PersonalChangePasswordScreen() {
     next?: string | null;
     confirm?: string | null;
   }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const newPwdRef = useRef<TextFieldHandle>(null);
   const confirmPwdRef = useRef<TextFieldHandle>(null);
@@ -51,19 +56,12 @@ export default function PersonalChangePasswordScreen() {
   const submit = async () => {
     if (submitting || !user) return;
 
-    const currentError = !currentPassword
-      ? messages.passNull
-      : !PASSWORD_REGEX.test(currentPassword)
-        ? messages.invalidPass
-        : null;
-    const nextError = !newPassword
-      ? messages.passNull
-      : !PASSWORD_REGEX.test(newPassword)
-        ? messages.invalidPass
-        : null;
+    const currentError = validateLoginPassword(currentPassword);
+    const nextError = validateStrongPassword(newPassword);
     const confirmError = validateConfirmPassword(newPassword, confirmPassword);
 
     setErrors({ current: currentError, next: nextError, confirm: confirmError });
+    setFormError(null);
     if (currentError || nextError || confirmError) return;
 
     setSubmitting(true);
@@ -79,10 +77,50 @@ export default function PersonalChangePasswordScreen() {
       toast.show('Thay đổi mật khẩu thành công', 'success');
       router.dismissTo('/(tabs)/personal');
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Thay đổi mật khẩu thất bại',
-        'error',
-      );
+      if (error instanceof ApiError && error.code === 'password_mismatch') {
+        setErrors((current) => ({
+          ...current,
+          current: 'Mật khẩu hiện tại không đúng',
+        }));
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, [
+          'currentPassword',
+          'newPassword',
+          'confirmNewPassword',
+        ]);
+        setFormError(null);
+        if (field === 'currentPassword') {
+          setErrors((current) => ({
+            ...current,
+            current: validateLoginPassword(currentPassword) ?? messages.passwordTooLong,
+          }));
+        } else if (field === 'newPassword') {
+          setErrors((current) => ({
+            ...current,
+            next: validateStrongPassword(newPassword) ?? messages.invalidPass,
+          }));
+        } else if (field === 'confirmNewPassword') {
+          setErrors((current) => ({
+            ...current,
+            confirm: validateConfirmPassword(newPassword, confirmPassword) ??
+              messages.matchPass,
+          }));
+        } else {
+          setFormError(error.message);
+        }
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Thay đổi mật khẩu thất bại',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +145,11 @@ export default function PersonalChangePasswordScreen() {
               label="Mật khẩu cũ"
               leftIcon="lock-closed-outline"
               value={currentPassword}
-              onChangeText={setCurrentPassword}
+              onChangeText={(value) => {
+                setCurrentPassword(value);
+                setFormError(null);
+                setErrors((current) => ({ ...current, current: null }));
+              }}
               secure
               autoCapitalize="none"
               textContentType="password"
@@ -123,7 +165,11 @@ export default function PersonalChangePasswordScreen() {
                 label="Mật khẩu mới"
                 leftIcon="lock-closed-outline"
                 value={newPassword}
-                onChangeText={setNewPassword}
+                onChangeText={(value) => {
+                  setNewPassword(value);
+                  setFormError(null);
+                  setErrors((current) => ({ ...current, next: null }));
+                }}
                 secure
                 autoCapitalize="none"
                 textContentType="newPassword"
@@ -141,7 +187,11 @@ export default function PersonalChangePasswordScreen() {
               label="Nhập lại mật khẩu"
               leftIcon="lock-closed-outline"
               value={confirmPassword}
-              onChangeText={setConfirmPassword}
+              onChangeText={(value) => {
+                setConfirmPassword(value);
+                setFormError(null);
+                setErrors((current) => ({ ...current, confirm: null }));
+              }}
               secure
               autoCapitalize="none"
               textContentType="newPassword"
@@ -151,6 +201,11 @@ export default function PersonalChangePasswordScreen() {
               onSubmitEditing={() => void submit()}
               error={errors.confirm}
             />
+            {formError ? (
+              <Text style={styles.formError} accessibilityRole="alert">
+                {formError}
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
         <View
@@ -183,6 +238,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   group: { gap: spacing.xs },
+  formError: { color: colors.danger },
   footer: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,

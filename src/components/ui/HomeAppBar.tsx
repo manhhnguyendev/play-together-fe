@@ -26,7 +26,7 @@ export function HomeAppBar() {
       />
       <Animated.View style={[styles.row, press.style]}>
         <Pressable
-          accessibilityRole="search"
+          accessibilityRole="button"
           accessibilityLabel="Tìm game và người chơi"
           onPress={() => router.push('/search')}
           onPressIn={press.onPressIn}

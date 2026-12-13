@@ -20,7 +20,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, control, fonts, radius, spacing, touchTarget, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_BAND_STYLE,
@@ -122,8 +122,9 @@ export function TextField({
       multiline={multiline}
       editable={editable}
       secureTextEntry={hidden}
-      accessibilityLabel={label ?? inputProps.placeholder}
-      accessibilityState={{ disabled: !editable }}
+      accessibilityLabel={inputProps.accessibilityLabel ?? label ?? inputProps.placeholder}
+      accessibilityState={{ ...inputProps.accessibilityState, disabled: !editable }}
+      aria-invalid={error ? true : undefined}
       onFocus={(event) => {
         setFocused(true);
         inputProps.onFocus?.(event);
@@ -140,7 +141,9 @@ export function TextField({
   const messages = error ? (
     <View style={styles.messageRow}>
       <Ionicons name="alert-circle" size={13} color={colors.danger} />
-      <Text style={styles.error}>{error}</Text>
+      <Text style={styles.error} accessibilityRole="alert">
+        {error}
+      </Text>
     </View>
   ) : hint ? (
     <Text style={styles.hint}>{hint}</Text>
@@ -148,10 +151,12 @@ export function TextField({
 
   const eyeToggle = secure ? (
     <Pressable
-      hitSlop={hitSlop.md}
       accessibilityRole="button"
       accessibilityLabel={hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu'}
+      accessibilityState={{ expanded: !hidden }}
+      aria-expanded={!hidden}
       onPress={() => setHidden((value) => !value)}
+      style={styles.eyeToggle}
     >
       <Ionicons
         name={hidden ? 'eye-off-outline' : 'eye-outline'}
@@ -420,6 +425,12 @@ const styles = StyleSheet.create({
     lineHeight: type.overline.lineHeight,
     letterSpacing: 0.3,
     color: colors.textSecondary,
+  },
+  eyeToggle: {
+    minWidth: touchTarget,
+    minHeight: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   messageRow: {
     flexDirection: 'row',

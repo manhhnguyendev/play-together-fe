@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { authService } from '@/api/services/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { FieldAction } from '@/components/auth/FieldAction';
 import { Button, TextField, type TextFieldHandle, useToast } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useOtpCooldown } from '@/hooks/useOtpCooldown';
+import { errorReason } from '@/lib/errorText';
 import { passwordResetDraft } from '@/features/auth/passwordResetDraft';
 import {
   isSixDigitOtp,
@@ -13,7 +15,7 @@ import {
   OTP_LENGTH,
   validateEmail,
 } from '@/lib/validators';
-import { colors, fonts, hitSlop, spacing, type } from '@/theme';
+import { colors, fonts, spacing, touchTarget, type } from '@/theme';
 
 export default function ForgotPasswordScreen() {
   const router = useAppRouter();
@@ -35,7 +37,11 @@ export default function ForgotPasswordScreen() {
   const requestOtp = async () => {
     const emailValidation = validateEmail(email);
     setEmailError(emailValidation);
-    if (emailValidation || cooldown.waiting || sendingOtp) return;
+    if (emailValidation || sendingOtp) return;
+    if (cooldown.waiting) {
+      otpRef.current?.focus();
+      return;
+    }
 
     setSendingOtp(true);
     try {
@@ -55,10 +61,14 @@ export default function ForgotPasswordScreen() {
         toast.show('Đã gửi mã OTP tới email của bạn', 'success');
       }
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Không gửi được mã OTP',
-        'error',
-      );
+      const reason = errorReason(error);
+      const isEmailError =
+        error instanceof ApiError && [400, 409, 422].includes(error.status ?? 0);
+      if (isEmailError && reason) {
+        setEmailError(reason);
+      } else {
+        toast.show(reason ?? 'Không gửi được mã OTP', 'error');
+      }
     } finally {
       setSendingOtp(false);
     }
@@ -66,7 +76,7 @@ export default function ForgotPasswordScreen() {
 
   const verify = async (code: string) => {
     if (!otpSent) {
-      toast.show('Vui lòng lấy mã OTP trước', 'error');
+      setOtpError('Vui lòng lấy mã OTP trước');
       return;
     }
     if (!isSixDigitOtp(code)) {
@@ -86,10 +96,16 @@ export default function ForgotPasswordScreen() {
       setVerified(true);
       toast.show('Xác thực thành công', 'success');
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Mã OTP không chính xác';
-      setOtpError(message);
-      toast.show(message, 'error');
+      const reason =
+        errorReason(error) ??
+        (error instanceof Error ? error.message : 'Mã OTP không chính xác');
+      const isServerError =
+        error instanceof ApiError && (!error.status || error.status >= 500);
+      if (isServerError) {
+        toast.show(reason, 'error');
+      } else {
+        setOtpError(reason);
+      }
     } finally {
       setVerifying(false);
     }
@@ -107,14 +123,16 @@ export default function ForgotPasswordScreen() {
   const submit = () => {
     const emailValidation = validateEmail(email);
     const otpValidation = isSixDigitOtp(otp) ? null : messages.otpNull;
+    const verificationValidation =
+      verified && resetToken
+        ? otpValidation
+        : otpValidation ?? 'Vui lòng xác thực email trước khi tiếp tục';
     setEmailError(emailValidation);
-    setOtpError(otpValidation);
+    setOtpError(verificationValidation);
 
-    if (!verified || !resetToken) {
-      toast.show('Vui lòng xác thực email', 'error');
+    if (!verified || !resetToken || emailValidation || verificationValidation) {
       return;
     }
-    if (emailValidation || otpValidation) return;
 
     passwordResetDraft.set({ email: email.trim(), token: resetToken });
     router.push('/(auth)/change-password');
@@ -147,10 +165,9 @@ export default function ForgotPasswordScreen() {
         }}
         trailing={
           <FieldAction
-            label={otpSent ? 'Gửi lại' : 'Gửi mã'}
+            label={otpSent ? (cooldown.waiting ? `Chờ ${cooldown.remaining}s` : 'Gửi lại') : 'Gửi mã'}
             onPress={requestOtp}
             loading={sendingOtp}
-            disabled={cooldown.waiting}
           />
         }
       />
@@ -166,18 +183,19 @@ export default function ForgotPasswordScreen() {
           autoComplete="sms-otp"
           returnKeyType="done"
           inputRef={otpRef}
-          editable={otpSent}
           value={otp}
           error={otpError}
           onChangeText={onOtpChange}
           trailing={
-            <FieldAction
-              label={verified ? 'Đã xác thực' : 'Xác thực'}
-              tone={verified ? 'success' : 'action'}
-              onPress={() => verify(otp)}
-              loading={verifying}
-              disabled={!otpSent || verified || otp.length < OTP_LENGTH}
-            />
+            verified ? (
+              <Text style={styles.verifiedAction}>Đã xác thực</Text>
+            ) : (
+              <FieldAction
+                label="Xác thực"
+                onPress={() => verify(otp)}
+                loading={verifying}
+              />
+            )
           }
         />
 
@@ -188,10 +206,10 @@ export default function ForgotPasswordScreen() {
             </Text>
           ) : (
             <Pressable
-              hitSlop={hitSlop.sm}
-              accessibilityRole="link"
+              accessibilityRole="button"
               accessibilityLabel="Gửi lại mã OTP"
               onPress={requestOtp}
+              style={styles.resendButton}
             >
               <Text style={styles.resendLink}>Chưa nhận được? Gửi lại mã</Text>
             </Pressable>
@@ -199,18 +217,13 @@ export default function ForgotPasswordScreen() {
         ) : null}
       </View>
 
-      <Button
-        label="TIẾP TỤC"
-        size="lg"
-        disabled={!verified || !resetToken}
-        onPress={submit}
-      />
+      <Button label="TIẾP TỤC" size="lg" onPress={submit} />
 
       <Pressable
-        hitSlop={hitSlop.sm}
-        accessibilityRole="link"
+        accessibilityRole="button"
         accessibilityLabel="Quay lại đăng nhập"
         onPress={() => router.replace('/(auth)/login')}
+        style={styles.loginButton}
       >
         <Text style={styles.loginLink}>
           Bạn đã có tài khoản? Quay lại đăng nhập
@@ -235,6 +248,24 @@ const styles = StyleSheet.create({
     lineHeight: type.caption.lineHeight,
     color: colors.primaryAction,
     paddingVertical: 2,
+  },
+  verifiedAction: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    fontFamily: fonts.semibold,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.success,
+  },
+  resendButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  loginButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
   loginLink: {
     textAlign: 'center',

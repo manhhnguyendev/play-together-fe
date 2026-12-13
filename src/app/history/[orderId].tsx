@@ -5,11 +5,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { orderService } from '@/api/services/orders';
 import { OrderParties } from '@/components/orders/OrderParties';
+import { OrderMoneySummary } from '@/components/orders/OrderMoneySummary';
 import { AppBar, EmptyState, ErrorView, InlineError, LoadingView } from '@/components/ui';
 import {
   isClosedOrder,
   orderGameNames,
-  orderHirerFinalPrice,
   orderStatusColor,
   orderStatusLabel,
 } from '@/features/orders/status';
@@ -17,7 +17,6 @@ import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import {
   formatDateTime,
-  formatVnd,
   isEmptyDate,
 } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
@@ -78,14 +77,12 @@ export default function HistoryDetailScreen() {
 
   const order = detailQuery.data;
   const isHirer = order.userId === currentUser?.id;
-  const isPlayer = order.toUserId === currentUser?.id;
   const left = isHirer ? order.user : order.toUser;
   const right = isHirer ? order.toUser : order.user;
   const games = orderGameNames(order);
   const rating = isClosedOrder(order.status)
     ? null
     : (order.ratings?.[0] ?? null);
-  const showFinalPrice = isHirer && !isClosedOrder(order.status);
   const hasReason = Boolean(order.reason && order.reason.trim().length > 0);
   const timeline = historyQuery.data ?? [];
 
@@ -115,29 +112,11 @@ export default function HistoryDetailScreen() {
 
           <View style={styles.card}>
             <Row label="Thời lượng thuê" value={`${order.totalTimes} giờ`} />
-            {isHirer ? (
-              <Row label="Chi phí dự kiến" value={formatVnd(order.totalPrices)} />
-            ) : null}
-            {isPlayer ? (
-              <Row
-                label="Số tiền dự kiến"
-                value={formatVnd(order.totalPrices)}
-              />
-            ) : null}
-            {showFinalPrice ? (
-              <Row
-                label="Chi phí cuối cùng"
-                value={formatVnd(orderHirerFinalPrice(order))}
-                emphasis
-              />
-            ) : null}
-            {isPlayer ? (
-              <Row
-                label="Số tiền nhận được"
-                value={formatVnd(order.finalPrices)}
-                emphasis
-              />
-            ) : null}
+            <View style={styles.divider} />
+            <OrderMoneySummary
+              order={order}
+              role={isHirer ? 'hirer' : 'player'}
+            />
             <View style={styles.divider} />
             {isEmptyDate(order.timeStart) ? (
               <Row

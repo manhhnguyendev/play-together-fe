@@ -24,7 +24,6 @@ import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
 import {
   colors,
-  control,
   hitSlop,
   radius,
   spacing,
@@ -142,7 +141,7 @@ function HourRow({
             params: { id: item.id },
           })
         }
-        accessibilityRole="link"
+        accessibilityRole="button"
         accessibilityLabel={`Chỉnh sửa giờ ${range}`}
         style={({ pressed }) => [styles.hourLink, pressed && styles.pressed]}
       >
@@ -156,7 +155,9 @@ function HourRow({
         onPress={() => void remove()}
         accessibilityRole="button"
         accessibilityLabel={`Xóa giờ ${range}`}
-        accessibilityState={{ disabled: busy }}
+        accessibilityState={{ disabled: busy, busy }}
+        aria-disabled={busy}
+        aria-busy={busy}
         style={({ pressed }) => [
           styles.deleteButton,
           busy && styles.disabled,
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   hourLink: {
-    minHeight: control.buttonSm,
+    minHeight: touchTarget,
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,

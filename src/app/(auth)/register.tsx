@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { authService } from '@/api/services/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthStepBar } from '@/components/auth/AuthStepBar';
@@ -8,6 +9,7 @@ import { PasswordRules } from '@/components/auth/PasswordRules';
 import { Button, TextField, type TextFieldHandle, useToast } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useOtpCooldown } from '@/hooks/useOtpCooldown';
+import { errorReason } from '@/lib/errorText';
 import { registerDraft } from '@/features/auth/registerDraft';
 import {
   isSixDigitOtp,
@@ -17,7 +19,7 @@ import {
   validateEmail,
   validateStrongPassword,
 } from '@/lib/validators';
-import { colors, fonts, hitSlop, spacing, type } from '@/theme';
+import { colors, fonts, spacing, touchTarget, type } from '@/theme';
 
 const STEPS = ['Xác thực', 'Đặt mật khẩu'] as const;
 
@@ -52,7 +54,11 @@ export default function RegisterScreen() {
   const requestOtp = async () => {
     const emailValidation = validateEmail(email);
     setErrors((prev) => ({ ...prev, email: emailValidation }));
-    if (emailValidation || cooldown.waiting || sendingOtp) return;
+    if (emailValidation || sendingOtp) return;
+    if (cooldown.waiting) {
+      otpRef.current?.focus();
+      return;
+    }
 
     setSendingOtp(true);
     try {
@@ -68,10 +74,14 @@ export default function RegisterScreen() {
         toast.show('Đã gửi mã OTP tới email của bạn', 'success');
       }
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Không gửi được mã OTP',
-        'error',
-      );
+      const reason = errorReason(error);
+      const isEmailError =
+        error instanceof ApiError && [400, 409, 422].includes(error.status ?? 0);
+      if (isEmailError && reason) {
+        setErrors((prev) => ({ ...prev, email: reason }));
+      } else {
+        toast.show(reason ?? 'Không gửi được mã OTP', 'error');
+      }
     } finally {
       setSendingOtp(false);
     }
@@ -79,7 +89,10 @@ export default function RegisterScreen() {
 
   const verify = async (code: string) => {
     if (!otpSent) {
-      toast.show('Vui lòng lấy mã OTP trước', 'error');
+      setErrors((prev) => ({
+        ...prev,
+        otp: 'Vui lòng lấy mã OTP trước',
+      }));
       return;
     }
     if (!isSixDigitOtp(code)) {
@@ -94,10 +107,16 @@ export default function RegisterScreen() {
       setVerified(true);
       toast.show('Xác thực thành công', 'success');
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Mã OTP không chính xác';
-      setErrors((prev) => ({ ...prev, otp: message }));
-      toast.show(message, 'error');
+      const reason =
+        errorReason(error) ??
+        (error instanceof Error ? error.message : 'Mã OTP không chính xác');
+      const isServerError =
+        error instanceof ApiError && (!error.status || error.status >= 500);
+      if (isServerError) {
+        toast.show(reason, 'error');
+      } else {
+        setErrors((prev) => ({ ...prev, otp: reason }));
+      }
     } finally {
       setVerifying(false);
     }
@@ -115,23 +134,23 @@ export default function RegisterScreen() {
   const submit = () => {
     const emailValidation = validateEmail(email);
     const otpValidation = isSixDigitOtp(otp) ? null : messages.otpNull;
+    const verificationValidation = verified
+      ? otpValidation
+      : otpValidation ?? 'Vui lòng xác thực email trước khi tiếp tục';
     const passwordValidation = validateStrongPassword(password);
     const confirmValidation = validateConfirmPassword(password, confirmPassword);
 
     setErrors({
       email: emailValidation,
-      otp: otpValidation,
+      otp: verificationValidation,
       password: passwordValidation,
       confirmPassword: confirmValidation,
     });
 
-    if (!verified) {
-      toast.show('Vui lòng xác thực email', 'error');
-      return;
-    }
     if (
+      !verified ||
       emailValidation ||
-      otpValidation ||
+      verificationValidation ||
       passwordValidation ||
       confirmValidation
     ) {
@@ -177,10 +196,9 @@ export default function RegisterScreen() {
         }}
         trailing={
           <FieldAction
-            label={otpSent ? 'Gửi lại' : 'Gửi mã'}
+            label={otpSent ? (cooldown.waiting ? `Chờ ${cooldown.remaining}s` : 'Gửi lại') : 'Gửi mã'}
             onPress={requestOtp}
             loading={sendingOtp}
-            disabled={cooldown.waiting}
           />
         }
       />
@@ -196,18 +214,19 @@ export default function RegisterScreen() {
           autoComplete="sms-otp"
           returnKeyType="done"
           inputRef={otpRef}
-          editable={otpSent}
           value={otp}
           error={errors.otp}
           onChangeText={onOtpChange}
           trailing={
-            <FieldAction
-              label={verified ? 'Đã xác thực' : 'Xác thực'}
-              tone={verified ? 'success' : 'action'}
-              onPress={() => verify(otp)}
-              loading={verifying}
-              disabled={!otpSent || verified || otp.length < OTP_LENGTH}
-            />
+            verified ? (
+              <Text style={styles.verifiedAction}>Đã xác thực</Text>
+            ) : (
+              <FieldAction
+                label="Xác thực"
+                onPress={() => verify(otp)}
+                loading={verifying}
+              />
+            )
           }
         />
 
@@ -218,10 +237,10 @@ export default function RegisterScreen() {
             </Text>
           ) : (
             <Pressable
-              hitSlop={hitSlop.sm}
-              accessibilityRole="link"
+              accessibilityRole="button"
               accessibilityLabel="Gửi lại mã OTP"
               onPress={requestOtp}
+              style={styles.resendButton}
             >
               <Text style={styles.link}>Chưa nhận được? Gửi lại mã</Text>
             </Pressable>
@@ -277,12 +296,14 @@ export default function RegisterScreen() {
 
       <View style={styles.backRow}>
         <Text style={styles.backText}>Bạn đã có tài khoản? </Text>
-        <Text
-          style={styles.backLink}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quay lại đăng nhập"
           onPress={() => router.replace('/(auth)/login')}
+          style={styles.backLinkButton}
         >
-          Quay lại đăng nhập
-        </Text>
+          <Text style={styles.backLink}>Quay lại đăng nhập</Text>
+        </Pressable>
       </View>
     </AuthShell>
   );
@@ -304,7 +325,24 @@ const styles = StyleSheet.create({
     color: colors.primaryAction,
     paddingVertical: 2,
   },
+  verifiedAction: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    fontFamily: fonts.semibold,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.success,
+  },
+  resendButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
   passwordGroup: { gap: spacing.xs },
+  backLinkButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+  },
   backRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

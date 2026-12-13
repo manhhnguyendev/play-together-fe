@@ -24,7 +24,7 @@ import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 const INITIAL_PAGE_SIZE = 20;
 
@@ -172,6 +172,7 @@ export default function SearchScreen() {
               hitSlop={hitSlop.md}
               accessibilityRole="button"
               accessibilityLabel="Xoá từ khoá"
+              style={styles.iconButton}
               onPress={() => setForm({ ...formState, input: '', keyword: '' })}
             >
               <Ionicons
@@ -188,6 +189,7 @@ export default function SearchScreen() {
           accessibilityRole="button"
           accessibilityLabel="Bộ lọc tìm kiếm"
           accessibilityState={{ selected: filters.applied }}
+          aria-pressed={filters.applied}
           onPress={() => router.push('/filter')}
           style={({ pressed }) => [
             styles.filterButton,
@@ -213,6 +215,8 @@ export default function SearchScreen() {
               <Pressable
                 hitSlop={hitSlop.sm}
                 accessibilityRole="button"
+                accessibilityLabel="Xóa bộ lọc tìm kiếm"
+                style={styles.clearFilterButton}
                 onPress={resetFilters}
               >
                 <Text style={styles.clearFilter}>Xóa lọc</Text>
@@ -289,8 +293,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   back: {
-    width: 36,
-    height: 36,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -313,14 +317,21 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
+    height: '100%',
     fontFamily: fonts.regular,
     fontSize: type.body.fontSize,
     color: colors.text,
     paddingVertical: 0,
   },
+  iconButton: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   filterButton: {
-    width: 36,
-    height: 36,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -347,6 +358,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: type.bodySmall.fontSize,
     color: colors.primaryInk,
+  },
+  clearFilterButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
   },
   clearFilter: {
     fontFamily: fonts.semibold,

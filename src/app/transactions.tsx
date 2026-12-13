@@ -85,6 +85,7 @@ export default function TransactionsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Lọc theo ${item.label}`}
               accessibilityState={{ selected: active }}
+              aria-pressed={active}
               hitSlop={hitSlop.sm}
               onPress={() => selectFilter(index)}
               style={({ pressed }) => [
@@ -137,13 +138,19 @@ export default function TransactionsScreen() {
             return (
               <View style={styles.card}>
                 <View style={styles.rowTop}>
-                  <Text style={[styles.rowTitle, type.bodyMedium]}>
+                  <Text
+                    style={[styles.rowTitle, type.bodyMedium]}
+                    numberOfLines={1}
+                  >
                     {transactionTitle(
                       item.typeOfTransaction,
                       item.operation,
                     )}
                   </Text>
-                  <Text style={[styles.rowDate, type.caption]}>
+                  <Text
+                    style={[styles.rowDate, type.caption]}
+                    numberOfLines={1}
+                  >
                     {formatDateTime(item.createdDate)}
                   </Text>
                 </View>

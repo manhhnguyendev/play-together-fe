@@ -13,6 +13,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { datingService } from '@/api/services/catalog';
 import type { OnlineHourModel } from '@/api/types';
 import {
@@ -27,11 +28,8 @@ import {
 import { TimeRangeFields } from '@/components/hours/TimeRangeFields';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
-import {
-  isValidTimeRange,
-  toMinuteOfDay,
-  WEEK_DAYS,
-} from '@/features/hours/time';
+import { hourRangeErrors } from '@/lib/formValidators';
+import { WEEK_DAYS, toMinuteOfDay } from '@/features/hours/time';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
 import { colors, radius, spacing } from '@/theme';
@@ -90,29 +88,27 @@ function useHourFormState(initial?: OnlineHourModel) {
   );
   const [toMinute, setToMinute] = useState(() => pad((initial?.toHour ?? 0) % 60));
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [rangeErrors, setRangeErrors] = useState({
+    from: null as string | null,
+    to: null as string | null,
+  });
 
-  /** Reads the four fields as one range, or returns null after showing the reason. */
-  const readRange = (): { from: number; to: number } | null => {
-    if (!fromHour || !toHour) {
-      toast.show('Vui lòng nhập giờ', 'error');
-      return null;
-    }
-    const range = {
+  /** Reads the two time boxes, leaving each invalid value on its own field. */
+  const validateRange = (): { from: number; to: number } | null => {
+    setSubmitError(null);
+    const errors = hourRangeErrors({
+      fromHour,
+      fromMinute,
+      toHour,
+      toMinute,
+    });
+    setRangeErrors(errors);
+    if (errors.from || errors.to) return null;
+    return {
       from: toMinuteOfDay(Number(fromHour), Number(fromMinute || 0)),
       to: toMinuteOfDay(Number(toHour), Number(toMinute || 0)),
     };
-    if (
-      !isValidTimeRange(
-        Number(fromHour),
-        Number(fromMinute || 0),
-        Number(toHour),
-        Number(toMinute || 0),
-      )
-    ) {
-      toast.show('Giờ nhập không chính xác', 'error');
-      return null;
-    }
-    return range;
   };
 
   const finish = async (action: Promise<unknown>, successLabel: string) => {
@@ -126,8 +122,24 @@ function useHourFormState(initial?: OnlineHourModel) {
       // The form is now reachable as /hour-form?id=…, so popping is not always
       // possible; dismiss back to the list it was opened from instead.
       router.dismissTo('/update-hours');
-    } catch {
-      toast.show('Giờ nhập bị trùng', 'error');
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 409 ||
+          error.status === 422)
+      ) {
+        setSubmitError(
+          error.message || 'Khung giờ chưa hợp lệ, vui lòng kiểm tra lại.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Không lưu được giờ online',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,31 +151,38 @@ function useHourFormState(initial?: OnlineHourModel) {
     toHour,
     toMinute,
     submitting,
-    readRange,
+    submitError,
+    rangeErrors,
+    validateRange,
     finish,
     onChange: (part: 'fromHour' | 'fromMinute' | 'toHour' | 'toMinute', value: string) => {
+      setSubmitError(null);
       if (part === 'fromHour') setFromHour(value);
       if (part === 'fromMinute') setFromMinute(value);
       if (part === 'toHour') setToHour(value);
       if (part === 'toMinute') setToMinute(value);
+      setRangeErrors((current) =>
+        part.startsWith('from')
+          ? { ...current, from: null }
+          : { ...current, to: null },
+      );
     },
   };
 }
 
 function CreateHourForm() {
-  const toast = useToast();
-  const { type } = useResponsive();
   const form = useHourFormState();
   // 1 is the "no day picked yet" value; real week days start at 2.
   const [dayInWeek, setDayInWeek] = useState(1);
+  const [dayError, setDayError] = useState<string | null>(null);
 
   const submit = () => {
-    if (dayInWeek === 1) {
-      toast.show('Vui lòng chọn ngày', 'error');
-      return;
-    }
-    const range = form.readRange();
-    if (!range) return;
+    const missingDay = dayInWeek === 1
+      ? 'Vui lòng chọn ngày trong tuần'
+      : null;
+    setDayError(missingDay);
+    const range = form.validateRange();
+    if (missingDay || !range) return;
     void form.finish(
       datingService.create({
         fromHour: range.from,
@@ -182,19 +201,14 @@ function CreateHourForm() {
       onSubmit={submit}
     >
       <View style={styles.card}>
-        <Text style={[styles.sectionTitle, type.title3]}>
-          Chọn ngày trong tuần:
-        </Text>
-        <View style={styles.days}>
-          {WEEK_DAYS.map((day) => (
-            <Chip
-              key={day.day}
-              label={day.label}
-              selected={dayInWeek === day.day}
-              onPress={() => setDayInWeek(day.day)}
-            />
-          ))}
-        </View>
+        <DayPicker
+          value={dayInWeek}
+          error={dayError}
+          onChange={(day) => {
+            setDayInWeek(day);
+            if (dayError) setDayError(null);
+          }}
+        />
       </View>
 
       <View style={styles.card}>
@@ -203,25 +217,30 @@ function CreateHourForm() {
           fromMinute={form.fromMinute}
           toHour={form.toHour}
           toMinute={form.toMinute}
+          fromError={form.rangeErrors.from}
+          toError={form.rangeErrors.to}
           onChange={form.onChange}
         />
+        {form.submitError ? (
+          <Text style={styles.fieldError} accessibilityRole="alert">
+            {form.submitError}
+          </Text>
+        ) : null}
       </View>
     </HourFormScaffold>
   );
 }
 
 function EditHourForm({ record }: { record: OnlineHourModel }) {
-  const { type } = useResponsive();
   const form = useHourFormState(record);
-
-  const dayLabel =
-    WEEK_DAYS.find((day) => day.day === record.dayInWeek)?.label ?? '';
+  const [dayInWeek, setDayInWeek] = useState(record.dayInWeek);
 
   const submit = () => {
-    const range = form.readRange();
+    const range = form.validateRange();
     if (!range) return;
     void form.finish(
       datingService.update(record.id, {
+        dayInWeek,
         fromHour: range.from,
         toHour: range.to,
       }),
@@ -236,8 +255,8 @@ function EditHourForm({ record }: { record: OnlineHourModel }) {
       submitting={form.submitting}
       onSubmit={submit}
     >
-      <View style={styles.statusCard}>
-        <Text style={[styles.dayLabel, type.title3]}>{dayLabel}:</Text>
+      <View style={styles.card}>
+        <DayPicker value={dayInWeek} onChange={setDayInWeek} />
       </View>
 
       <View style={styles.card}>
@@ -246,10 +265,51 @@ function EditHourForm({ record }: { record: OnlineHourModel }) {
           fromMinute={form.fromMinute}
           toHour={form.toHour}
           toMinute={form.toMinute}
+          fromError={form.rangeErrors.from}
+          toError={form.rangeErrors.to}
           onChange={form.onChange}
         />
+        {form.submitError ? (
+          <Text style={styles.fieldError} accessibilityRole="alert">
+            {form.submitError}
+          </Text>
+        ) : null}
       </View>
     </HourFormScaffold>
+  );
+}
+
+function DayPicker({
+  value,
+  error,
+  onChange,
+}: {
+  value: number;
+  error?: string | null;
+  onChange: (day: number) => void;
+}) {
+  const { type } = useResponsive();
+  return (
+    <>
+      <Text style={[styles.sectionTitle, type.title3]}>
+        Chọn ngày trong tuần:
+      </Text>
+      <View style={styles.days}>
+        {WEEK_DAYS.map((day) => (
+          <Chip
+            key={day.day}
+            label={day.label}
+            selected={value === day.day}
+            onPress={() => onChange(day.day)}
+          />
+        ))}
+      </View>
+      {error ? (
+        <Text style={styles.fieldError} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -319,22 +379,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sectionTitle: { color: colors.text },
+  fieldError: { color: colors.danger },
   days: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  statusCard: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    backgroundColor: colors.primaryFaint,
-    paddingHorizontal: spacing.md,
-  },
-  dayLabel: { color: colors.primaryInk, textAlign: 'center' },
   footer: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,

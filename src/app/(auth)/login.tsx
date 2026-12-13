@@ -6,9 +6,10 @@ import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { Button, TextField, type TextFieldHandle, useToast } from '@/components/ui';
 import { useContinueAfterSignIn } from '@/features/auth/useContinueAfterSignIn';
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { messages, validateEmail } from '@/lib/validators';
+import { apiValidationField } from '@/lib/formValidators';
+import { validateEmail, validateLoginPassword } from '@/lib/validators';
 import { useAuthStore } from '@/store/auth';
-import { colors, fonts, hitSlop, spacing, type } from '@/theme';
+import { colors, fonts, spacing, touchTarget, type } from '@/theme';
 
 export default function LoginScreen() {
   const router = useAppRouter();
@@ -22,14 +23,16 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<TextFieldHandle>(null);
 
   const submit = async () => {
     const emailValidation = validateEmail(email);
-    const passwordValidation = password ? null : messages.passNull;
+    const passwordValidation = validateLoginPassword(password);
     setEmailError(emailValidation);
     setPasswordError(passwordValidation);
+    setFormError(null);
     if (emailValidation || passwordValidation) return;
 
     setLoading(true);
@@ -41,14 +44,24 @@ export default function LoginScreen() {
       toast.show('ĐĂNG NHẬP THÀNH CÔNG', 'success');
       await continueAfterSignIn(user.id);
     } catch (error) {
-      toast.show(
-        error instanceof ApiError && error.status === 401
-          ? 'Email hoặc mật khẩu không chính xác'
-          : error instanceof Error
-            ? error.message
-            : 'Mật khẩu không chính xác',
-        'error',
-      );
+      if (error instanceof ApiError && error.status === 401) {
+        setPasswordError('Email hoặc mật khẩu không chính xác');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, ['email', 'password']);
+        if (field === 'email') setEmailError(error.message);
+        else if (field === 'password') setPasswordError(error.message);
+        else setFormError(error.message);
+      } else {
+        toast.show(
+          error instanceof Error ? error.message : 'Không đăng nhập được',
+          'error',
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -62,16 +75,16 @@ export default function LoginScreen() {
         <View style={styles.footer}>
           <View style={styles.links}>
             <Pressable
-              hitSlop={hitSlop.sm}
-              accessibilityRole="link"
+              style={styles.linkButton}
+              accessibilityRole="button"
               accessibilityLabel="Tạo tài khoản mới"
               onPress={() => router.push('/(auth)/register')}
             >
               <Text style={styles.link}>Tạo tài khoản?</Text>
             </Pressable>
             <Pressable
-              hitSlop={hitSlop.sm}
-              accessibilityRole="link"
+              style={styles.linkButton}
+              accessibilityRole="button"
               accessibilityLabel="Quên mật khẩu"
               onPress={() => router.push('/(auth)/forgot-password')}
             >
@@ -103,6 +116,7 @@ export default function LoginScreen() {
         error={emailError}
         onChangeText={(value) => {
           setEmail(value);
+          setFormError(null);
           if (emailError) setEmailError(null);
         }}
       />
@@ -119,9 +133,15 @@ export default function LoginScreen() {
         error={passwordError}
         onChangeText={(value) => {
           setPassword(value);
+          setFormError(null);
           if (passwordError) setPasswordError(null);
         }}
       />
+      {formError ? (
+        <Text style={styles.formError} accessibilityRole="alert">
+          {formError}
+        </Text>
+      ) : null}
       <Button
         label="ĐĂNG NHẬP"
         size="lg"
@@ -135,12 +155,17 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   submit: { marginTop: spacing.xs },
+  formError: { color: colors.danger },
   footer: { gap: spacing.md },
   links: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.xs,
+  },
+  linkButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
   },
   link: {
     fontFamily: fonts.semibold,

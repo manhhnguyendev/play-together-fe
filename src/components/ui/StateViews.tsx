@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { errorReason } from '@/lib/errorText';
-import { colors, fonts, radius, spacing, type } from '@/theme';
+import { colors, fonts, radius, spacing, touchTarget, type } from '@/theme';
 import { Button } from './Button';
 
 export function LoadingView({ label = 'Đang tải...' }: { label?: string }) {
@@ -132,7 +132,12 @@ export function InlineError({
         {errorReason(error) ?? message ?? 'Không tải được phần này.'}
       </Text>
       {onRetry ? (
-        <Pressable onPress={onRetry} hitSlop={10} accessibilityRole="button">
+        <Pressable
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="Thử lại"
+          style={styles.inlineRetryButton}
+        >
           <Text style={styles.inlineRetry}>Thử lại</Text>
         </Pressable>
       ) : null}
@@ -203,6 +208,10 @@ const styles = StyleSheet.create({
     fontSize: type.bodySmall.fontSize,
     lineHeight: type.bodySmall.lineHeight,
     color: colors.danger,
+  },
+  inlineRetryButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
   },
   inlineRetry: {
     fontFamily: fonts.semibold,

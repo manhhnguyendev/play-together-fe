@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, control, fonts, hitSlop, radius, shadow, spacing, type } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, shadow, spacing, touchTarget, type } from '@/theme';
 import {
   FLOAT_BOX_HEIGHT,
   FLOAT_ICON_SLOT,
@@ -60,6 +60,8 @@ export function SelectField({
         accessibilityLabel={label ?? placeholder}
         accessibilityHint="Mở danh sách lựa chọn"
         accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        aria-invalid={error ? true : undefined}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           floating ? styles.floatingBox : styles.field,
@@ -114,7 +116,7 @@ export function SelectField({
           </>
         )}
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
       <Modal
         visible={open}
@@ -148,14 +150,17 @@ export function SelectField({
               keyExtractor={(item) => item.value}
               initialNumToRender={20}
               keyboardShouldPersistTaps="handled"
+              accessibilityRole="radiogroup"
+              accessibilityLabel={label ?? placeholder}
               contentContainerStyle={styles.listContent}
               renderItem={({ item }) => {
                 const active = item.value === value;
                 return (
                   <Pressable
-                    accessibilityRole="menuitem"
+                    accessibilityRole="radio"
                     accessibilityLabel={item.label}
-                    accessibilityState={{ selected: active }}
+                    accessibilityState={{ checked: active }}
+                    aria-checked={active}
                     onPress={() => {
                       onChange(item.value);
                       setOpen(false);
@@ -308,8 +313,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   closeButton: {
-    width: 36,
-    height: 36,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',

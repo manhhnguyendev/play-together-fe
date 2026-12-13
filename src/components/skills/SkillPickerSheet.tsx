@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { gameOfUserService, gameService } from '@/api/services/catalog';
 import type { GameOfUserModel } from '@/api/types';
 import {
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { displayNameOfGame } from '@/lib/format';
+import { skillSelectionError } from '@/lib/formValidators';
 import { queryKeys } from '@/lib/queryKeys';
 import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
@@ -45,6 +47,7 @@ export function SkillPickerSheet({
   const insets = useSafeAreaInsets();
   const { gutter, contentStyle, type } = useResponsive();
   const [selected, setSelected] = useState<string[]>([]);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const gamesQuery = useQuery({
@@ -70,22 +73,21 @@ export function SkillPickerSheet({
   };
 
   const toggle = (gameId: string) => {
-    setSelected((current) =>
-      current.includes(gameId)
-        ? current.filter((id) => id !== gameId)
-        : [...current, gameId],
-    );
+    const next = selected.includes(gameId)
+      ? selected.filter((id) => id !== gameId)
+      : [...selected, gameId];
+    setSelected(next);
+    setSelectionError(skillSelectionError(next.length, existing.length, MAX_SKILLS));
   };
 
   const submit = async () => {
-    if (selected.length === 0) {
-      toast.show('Vui lòng chọn kỹ năng!', 'error');
-      return;
-    }
-    if (existing.length + selected.length > MAX_SKILLS) {
-      toast.show(`Chỉ được thêm tối đa ${MAX_SKILLS} kỹ năng`, 'error');
-      return;
-    }
+    const validation = skillSelectionError(
+      selected.length,
+      existing.length,
+      MAX_SKILLS,
+    );
+    setSelectionError(validation);
+    if (validation) return;
 
     setSubmitting(true);
     try {
@@ -98,8 +100,19 @@ export function SkillPickerSheet({
       toast.show('Thêm thành công', 'success');
       setSelected([]);
       onClose();
-    } catch {
-      toast.show('Thêm thất bại', 'error');
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 409 ||
+          error.status === 422)
+      ) {
+        setSelectionError(
+          error.message || 'Danh sách kỹ năng chưa hợp lệ, vui lòng chọn lại.',
+        );
+      } else {
+        toast.show('Thêm thất bại', 'error');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -179,9 +192,16 @@ export function SkillPickerSheet({
           )}
 
           <View style={styles.footer}>
-            <Text style={[styles.counter, type.caption]}>
-              Đã chọn {selected.length}/{MAX_SKILLS}
-            </Text>
+            <View style={styles.footerInfo}>
+              <Text style={[styles.counter, type.caption]}>
+                Đã chọn {selected.length}/{MAX_SKILLS}
+              </Text>
+              {selectionError ? (
+                <Text style={[styles.selectionError, type.bodySmall]} accessibilityRole="alert">
+                  {selectionError}
+                </Text>
+              ) : null}
+            </View>
             <Button
               label="Thêm"
               size="md"
@@ -257,12 +277,16 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
+  footerInfo: { flex: 1, minWidth: 0, gap: 2 },
   counter: {
     fontFamily: fonts.medium,
     fontSize: type.bodySmall.fontSize,
     color: colors.textMuted,
-    flex: 1,
-    minWidth: 0,
+  },
+  selectionError: {
+    fontFamily: fonts.regular,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.danger,
   },
   submit: { minWidth: 120 },
 });

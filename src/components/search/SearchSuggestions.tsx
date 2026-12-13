@@ -12,7 +12,7 @@ import { searchHistoryService } from '@/api/services/content';
 import { Button, ErrorView, Skeleton, useToast } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
-import { colors, control, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, control, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 /**
  * The empty state of the search screen: what the user looked for before, what
@@ -177,7 +177,7 @@ function SearchSection({
 }) {
   return (
     <View style={styles.section}>
-      <View style={styles.sectionHeader}>
+      <View style={[styles.sectionHeader, onClear && styles.sectionHeaderWithAction]}>
         <Text style={styles.sectionTitle}>{title}</Text>
         {onClear && items.length > 0 ? (
           <Pressable
@@ -185,7 +185,7 @@ function SearchSection({
             accessibilityLabel="Xoá tất cả lịch sử tìm kiếm"
             hitSlop={hitSlop.sm}
             onPress={onClear}
-            style={({ pressed }) => [pressed && styles.pressed]}
+            style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}
           >
             <Text style={styles.clearText}>Xoá tất cả</Text>
           </Pressable>
@@ -224,7 +224,7 @@ function SearchSection({
                 accessibilityLabel={`Xoá ${item.value}`}
                 hitSlop={hitSlop.sm}
                 onPress={() => onRemove(item.id)}
-                style={({ pressed }) => [pressed && styles.pressed]}
+                style={({ pressed }) => [styles.iconAction, pressed && styles.pressed]}
               >
                 <Ionicons name="close" size={16} color={colors.textFaint} />
               </Pressable>
@@ -249,6 +249,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     minHeight: 28,
+  },
+  sectionHeaderWithAction: { minHeight: touchTarget },
+  iconAction: {
+    minWidth: touchTarget,
+    minHeight: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionTitle: {
     fontFamily: fonts.bold,

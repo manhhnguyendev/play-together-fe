@@ -5,6 +5,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { gameService, hobbyService } from '@/api/services/catalog';
 import {
   AppBar,
@@ -28,6 +29,7 @@ export default function UpdateHobbiesScreen() {
   const user = useAuthStore((state) => state.user);
   const userId = user?.id ?? '';
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const gamesQuery = useQuery({
@@ -56,7 +58,10 @@ export default function UpdateHobbiesScreen() {
     );
     const next: Record<string, boolean> = {};
     games.forEach((game) => {
-      next[game.id] = overrides[game.id] ?? hobbyNames.has(game.name);
+      const matchesHobby = [game.name, game.displayName, game.otherName].some(
+        (name) => name && hobbyNames.has(name),
+      );
+      next[game.id] = overrides[game.id] ?? matchesHobby;
     });
     return next;
   }, [games, hobbies, overrides]);
@@ -68,11 +73,8 @@ export default function UpdateHobbiesScreen() {
 
   const submit = async () => {
     if (submitting) return;
-    if (selectedIds.length === 0) {
-      toast.show('Vui lòng chọn ít nhất 1 sở thích', 'error');
-      return;
-    }
 
+    setSubmitError(null);
     setSubmitting(true);
     try {
       if (hobbies.length > 0) {
@@ -86,9 +88,21 @@ export default function UpdateHobbiesScreen() {
       await queryClient.invalidateQueries({
         queryKey: queryKeys.hobbies(userId),
       });
+      setOverrides({});
       toast.show('Cập nhật thành công', 'success');
-    } catch {
-      toast.show('Cập nhật thất bại', 'error');
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 409 ||
+          error.status === 422)
+      ) {
+        setSubmitError(
+          error.message || 'Danh sách sở thích chưa hợp lệ, vui lòng chọn lại.',
+        );
+      } else {
+        toast.show('Cập nhật thất bại', 'error');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -98,7 +112,7 @@ export default function UpdateHobbiesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <AppBar title="Cài đặt sở thích" />
+      <AppBar title="Sở thích trên hồ sơ" />
       {loading ? (
         <ListSkeleton rows={4} />
       ) : gamesQuery.isError || hobbiesQuery.isError ? (
@@ -123,9 +137,19 @@ export default function UpdateHobbiesScreen() {
             ]}
             showsVerticalScrollIndicator={false}
             ListHeaderComponent={
-              <Text style={[styles.heading, type.title3]}>
-                Bạn thích tựa games nào?
-              </Text>
+              <View style={styles.headerBlock}>
+                <Text style={[styles.heading, type.title3]}>
+                  Sở thích trên hồ sơ
+                </Text>
+                <Text style={[styles.description, type.bodySmall]}>
+                  Những game này hiển thị trong hồ sơ và giúp gợi ý người chơi
+                  phù hợp. Danh sách riêng với “Game yêu thích” và chỉ lưu khi bạn
+                  bấm Cập nhật. Bạn có thể bỏ chọn hết.
+                </Text>
+                <Text style={[styles.counter, type.caption]}>
+                  Đã chọn {selectedIds.length} game
+                </Text>
+              </View>
             }
             renderItem={({ item }) => {
               const active = Boolean(selected[item.id]);
@@ -137,12 +161,13 @@ export default function UpdateHobbiesScreen() {
                   >
                     <Checkbox
                       checked={active}
-                      onPress={() =>
+                      onPress={() => {
+                        setSubmitError(null);
                         setOverrides((current) => ({
                           ...current,
                           [item.id]: !selected[item.id],
-                        }))
-                      }
+                        }));
+                      }}
                       label={label}
                     />
                   </View>
@@ -157,6 +182,11 @@ export default function UpdateHobbiesScreen() {
             ]}
           >
             <View style={styles.footerInner}>
+              {submitError ? (
+                <Text style={styles.fieldError} accessibilityRole="alert">
+                  {submitError}
+                </Text>
+              ) : null}
               <Button
                 label="Cập nhật"
                 size="lg"
@@ -174,9 +204,16 @@ export default function UpdateHobbiesScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   list: { paddingVertical: spacing.md, paddingBottom: spacing.lg },
+  headerBlock: { gap: spacing.xs, marginBottom: spacing.xs },
   heading: {
     color: colors.text,
-    marginBottom: spacing.xs,
+  },
+  description: {
+    color: colors.textMuted,
+    lineHeight: 20,
+  },
+  counter: {
+    color: colors.primaryAction,
   },
   cell: { flex: 1, minWidth: 0 },
   tile: {
@@ -200,4 +237,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   footerInner: { maxWidth: 420, width: '100%', alignSelf: 'center' },
+  fieldError: { color: colors.danger },
 });

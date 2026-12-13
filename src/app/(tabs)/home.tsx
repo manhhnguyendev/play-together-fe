@@ -61,7 +61,9 @@ export default function HomeScreen() {
       sameHobbiesQuery.refetch(),
       topRatingQuery.refetch(),
       recentOrdersQuery.refetch(),
-      recommendQuery.refetch(),
+      // A disabled recommendation query has no in-flight request to refresh;
+      // calling refetch here would present an unmet prerequisite as a failed load.
+      canRecommend ? recommendQuery.refetch() : Promise.resolve(),
       // The player dashboard owns its own queries; pull-to-refresh has to reach
       // them too, otherwise the numbers a player is paid by go stale in plain
       // sight. Their keys are shared with the screens they also feed.
@@ -75,7 +77,8 @@ export default function HomeScreen() {
     newAccountsQuery.isRefetching ||
     sameHobbiesQuery.isRefetching ||
     topRatingQuery.isRefetching ||
-    recentOrdersQuery.isRefetching;
+    recentOrdersQuery.isRefetching ||
+    (canRecommend && recommendQuery.isRefetching);
 
   // One shared failure across the discovery rails is a connection or server
   // problem, not an empty catalogue: say it once, loudly, instead of three

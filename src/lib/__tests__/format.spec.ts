@@ -1,5 +1,6 @@
 import {
   addHours,
+  countdownSeconds,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -72,6 +73,23 @@ describe('dates', () => {
     expect(secondsBetween('2026-11-02T14:00:00Z', '2026-11-02T14:01:30Z')).toBe(90);
     expect(secondsBetween('2026-11-02T14:00:00Z', 'not a date')).toBe(0);
     expect(addHours('2026-11-02T14:00:00.000Z', 6)).toBe('2026-11-02T20:00:00.000Z');
+  });
+});
+
+describe('countdowns', () => {
+  const target = '2026-11-02T14:01:30.000Z';
+  const start = new Date('2026-11-02T14:00:00.000Z').getTime();
+
+  it('counts down to a terminal zero instead of wrapping negative time', () => {
+    expect(countdownSeconds(target, start)).toBe(90);
+    expect(countdownSeconds(target, start + 89_999)).toBe(0);
+    expect(countdownSeconds(target, start + 90_000)).toBe(0);
+    expect(countdownSeconds(target, start + 120_000)).toBe(0);
+  });
+
+  it('treats missing and invalid targets as terminal', () => {
+    expect(countdownSeconds(null, start)).toBe(0);
+    expect(countdownSeconds('not a date', start)).toBe(0);
   });
 });
 

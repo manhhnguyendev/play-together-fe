@@ -149,6 +149,7 @@ export const datingService = {
     await apiPatch<AvailabilityWindow>(
       `${API_URL.users}/me/availability/${datingId}`,
       {
+        dayOfWeek: toWireDay(body.dayInWeek),
         startMinute: body.fromHour,
         endMinute: body.toHour,
       },

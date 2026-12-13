@@ -6,6 +6,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { orderService } from '@/api/services/orders';
 import { CancelOrderDialog } from '@/components/orders/CancelOrderDialog';
 import {
@@ -53,6 +54,7 @@ export default function ReceiveRequestScreen() {
   const orderId = typeof params.orderId === 'string' ? params.orderId : '';
 
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
   const expiredHandled = useRef(false);
 
   const orderQuery = useQuery({
@@ -88,14 +90,25 @@ export default function ReceiveRequestScreen() {
     mutationFn: (reason: string) =>
       orderService.reject(order!.id, { isAccept: false, reason }),
     onSuccess: () => {
+      setRejectError(null);
       setRejectOpen(false);
       router.replace('/(tabs)/home');
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        setRejectError(error.message || 'Lý do từ chối chưa hợp lệ.');
+        return;
+      }
       toast.show(
         error instanceof Error ? error.message : 'Không thể từ chối yêu cầu.',
         'error',
-      ),
+      );
+    },
   });
 
   useEffect(() => {
@@ -233,7 +246,10 @@ export default function ReceiveRequestScreen() {
               label="Từ chối"
               variant="secondary"
               size="md"
-              onPress={() => setRejectOpen(true)}
+              onPress={() => {
+                setRejectError(null);
+                setRejectOpen(true);
+              }}
             />
           </View>
           <View style={styles.footerButton}>
@@ -252,8 +268,16 @@ export default function ReceiveRequestScreen() {
         title="Từ chối nhận đơn thuê này?"
         placeholder="Nhập lý do từ chối"
         loading={rejectMutation.isPending}
-        onDismiss={() => setRejectOpen(false)}
-        onConfirm={(reason) => rejectMutation.mutate(reason)}
+        error={rejectError}
+        onChangeText={() => setRejectError(null)}
+        onDismiss={() => {
+          setRejectError(null);
+          setRejectOpen(false);
+        }}
+        onConfirm={(reason) => {
+          setRejectError(null);
+          rejectMutation.mutate(reason);
+        }}
       />
     </SafeAreaView>
   );
@@ -262,8 +286,12 @@ export default function ReceiveRequestScreen() {
 function InfoLine({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoLine}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+      <Text style={styles.infoLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.infoValue} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }

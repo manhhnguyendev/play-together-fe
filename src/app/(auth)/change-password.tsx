@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { authService } from '@/api/services/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { Button, TextField, useToast } from '@/components/ui';
 import { passwordResetDraft } from '@/features/auth/passwordResetDraft';
+import { apiValidationField } from '@/lib/formValidators';
 import {
   validateConfirmPassword,
   validateStrongPassword,
 } from '@/lib/validators';
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 export default function ChangePasswordScreen() {
   const router = useAppRouter();
@@ -21,6 +23,7 @@ export default function ChangePasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!draft) {
@@ -44,8 +47,8 @@ export default function ChangePasswordScreen() {
     const confirmValidation = validateConfirmPassword(password, confirmPassword);
     setPasswordError(passwordValidation);
     setConfirmError(confirmValidation);
+    setFormError(null);
     if (passwordValidation || confirmValidation) return;
-
     setSubmitting(true);
     try {
       await authService.resetPassword({
@@ -58,10 +61,35 @@ export default function ChangePasswordScreen() {
       toast.show('Đổi mật khẩu thành công', 'success');
       router.replace('/(auth)/login');
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Đổi mật khẩu thất bại',
-        'error',
-      );
+      if (
+        error instanceof ApiError &&
+        error.code !== 'invalid_reset_token' &&
+        (error.status === 400 || error.status === 422)
+      ) {
+        const field = apiValidationField(error, [
+          'newPassword',
+          'confirmNewPassword',
+        ]);
+        setFormError(null);
+        if (field === 'newPassword') {
+          setPasswordError(
+            error.message || 'Mật khẩu mới chưa đáp ứng yêu cầu',
+          );
+        } else if (field === 'confirmNewPassword') {
+          setConfirmError('Mật khẩu nhập lại chưa khớp');
+        } else {
+          setFormError(
+            error.message || 'Mật khẩu mới chưa đáp ứng yêu cầu',
+          );
+        }
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Đổi mật khẩu thất bại',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -87,6 +115,7 @@ export default function ChangePasswordScreen() {
           error={passwordError}
           onChangeText={(value) => {
             setPassword(value);
+            setFormError(null);
             if (passwordError) setPasswordError(null);
           }}
         />
@@ -107,9 +136,15 @@ export default function ChangePasswordScreen() {
         error={confirmError}
         onChangeText={(value) => {
           setConfirmPassword(value);
+          setFormError(null);
           if (confirmError) setConfirmError(null);
         }}
       />
+      {formError ? (
+        <Text style={styles.formError} accessibilityRole="alert">
+          {formError}
+        </Text>
+      ) : null}
       <Button
         label="THAY ĐỔI MẬT KHẨU"
         size="lg"
@@ -122,4 +157,5 @@ export default function ChangePasswordScreen() {
 
 const styles = StyleSheet.create({
   group: { gap: spacing.xs },
+  formError: { color: colors.danger },
 });

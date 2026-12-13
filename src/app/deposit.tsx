@@ -14,17 +14,16 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { userService } from '@/api/services/users';
 import { AppBar, Button, FLOAT_BAND_STYLE, TextField, useToast } from '@/components/ui';
 import { useAppRouter } from '@/hooks/useAppRouter';
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatNumber, parseAmount } from '@/lib/format';
+import { walletAmountError } from '@/lib/formValidators';
 import { queryKeys } from '@/lib/queryKeys';
 import { useAuthStore } from '@/store/auth';
 import { colors, radius, spacing } from '@/theme';
-
-const MIN_DEPOSIT = 10000;
-const MAX_DEPOSIT = 50000000;
 
 export default function DepositScreen() {
   const router = useAppRouter();
@@ -35,24 +34,15 @@ export default function DepositScreen() {
   const user = useAuthStore((state) => state.user);
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const [moneyText, setMoneyText] = useState('');
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async () => {
     if (submitting) return;
     const amount = parseAmount(moneyText);
-    if (!moneyText.trim()) {
-      toast.show('Vui lòng nhập số tiền!', 'error');
-      return;
-    }
-    if (amount < MIN_DEPOSIT) {
-      toast.show('Số tiền nạp tối thiểu là 10.000đ', 'error');
-      return;
-    }
-    if (amount >= MAX_DEPOSIT) {
-      toast.show('Số tiền nạp tối đa là 50.000.000đ', 'error');
-      return;
-    }
-    if (!user) return;
+    const validation = walletAmountError(moneyText, 'nạp');
+    setAmountError(validation);
+    if (validation || !user) return;
 
     setSubmitting(true);
     try {
@@ -79,8 +69,22 @@ export default function DepositScreen() {
         toast.show('Đã mở cổng thanh toán MoMo', 'success');
       }
       router.dismissTo('/(tabs)/personal');
-    } catch {
-      toast.show('Không thể mở cổng thanh toán MoMo', 'error');
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 || error.status === 422)
+      ) {
+        setAmountError(
+          error.message || 'Số tiền nạp chưa hợp lệ, vui lòng kiểm tra lại.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Không thể mở cổng thanh toán MoMo',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -103,15 +107,17 @@ export default function DepositScreen() {
             <View style={styles.amountRow}>
               <TextField
                 value={moneyText}
-                onChangeText={(value) =>
+                onChangeText={(value) => {
                   setMoneyText(
                     parseAmount(value) ? formatNumber(parseAmount(value)) : '',
-                  )
-                }
+                  );
+                  if (amountError) setAmountError(null);
+                }}
                 keyboardType="number-pad"
                 label="Số tiền"
                 variant="floating"
-                maxLength={11}
+                maxLength={13}
+                error={amountError}
                 containerStyle={styles.amountInput}
               />
               <Text style={[type.body, styles.unit]}>đ</Text>

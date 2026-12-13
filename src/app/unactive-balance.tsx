@@ -14,6 +14,7 @@ import {
 import { useResponsive } from '@/hooks/useResponsive';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/queryKeys';
+import { pendingCreditIsAvailable } from '@/lib/wallet';
 import { useAuthStore } from '@/store/auth';
 import { colors, radius, spacing } from '@/theme';
 
@@ -25,6 +26,7 @@ export default function UnActiveBalanceScreen() {
   const userId = useAuthStore((state) => state.user?.id ?? '');
   const refreshUser = useAuthStore((state) => state.refreshUser);
   const [releasing, setReleasing] = useState(false);
+  const [checkedAt] = useState(() => Date.now());
 
   // Same cache key as the dashboard's "đang chờ về ví" tile, so the two must store the
   // same shape: an array of pending credits, not the list envelope.
@@ -40,7 +42,7 @@ export default function UnActiveBalanceScreen() {
     if (releasing) return;
     setReleasing(true);
     try {
-      await userService.releaseUnActiveBalance();
+      const released = await userService.releaseUnActiveBalance();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.unActiveBalances }),
         queryClient.invalidateQueries({
@@ -48,7 +50,12 @@ export default function UnActiveBalanceScreen() {
         }),
         refreshUser().catch(() => undefined),
       ]);
-      toast.show('Đã thu hồi về số dư khả dụng', 'success');
+      toast.show(
+        released > 0
+          ? `Đã chuyển ${formatVnd(released)} về số dư khả dụng`
+          : 'Chưa có khoản nào đến hạn',
+        released > 0 ? 'success' : 'info',
+      );
     } catch {
       toast.show('Chưa thu hồi được, hãy thử lại sau', 'error');
     } finally {
@@ -76,23 +83,28 @@ export default function UnActiveBalanceScreen() {
             contentContainerStyle={[styles.scroll, { paddingHorizontal: gutter }]}
             showsVerticalScrollIndicator={false}
           >
-            {balances.map((item) => (
-              <View key={item.id} style={styles.card}>
-                <View style={styles.rowTop}>
-                  <Text style={[styles.money, type.title3]}>
-                    + {formatVnd(item.money)}
-                  </Text>
-                  <View style={styles.statusPill}>
-                    <Text style={[styles.statusText, type.caption]}>
-                      Chưa xử lý
+            {balances.map((item) => {
+              const available = pendingCreditIsAvailable(item.dateActive, checkedAt);
+              return (
+                <View key={item.id} style={styles.card}>
+                  <View style={styles.rowTop}>
+                    <Text style={[styles.money, type.title3]} numberOfLines={1}>
+                      + {formatVnd(item.money)}
                     </Text>
+                    <View style={styles.statusPill}>
+                      <Text style={[styles.statusText, type.caption]} numberOfLines={1}>
+                        {available ? 'Có thể về ví' : 'Đang chờ'}
+                      </Text>
+                    </View>
                   </View>
+                  <Text style={[styles.date, type.bodySmall]}>
+                    {available
+                      ? 'Đã đến hạn chuyển về số dư khả dụng'
+                      : `Có thể về ví từ ${formatDateTime(item.dateActive)}`}
+                  </Text>
                 </View>
-                <Text style={[styles.date, type.bodySmall]}>
-                  Về ví từ {formatDateTime(item.dateActive)}
-                </Text>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
 
           <View

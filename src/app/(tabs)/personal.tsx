@@ -26,12 +26,14 @@ import {
   shadow,
   spacing,
   touchTarget,
-  violet, type } from '@/theme';
+  violet,
+  type,
+} from '@/theme';
 
 const MENU_ITEMS = [
   { label: 'Lịch sử Giao dịch', href: '/transactions', icon: 'swap-horizontal-outline' },
   { label: 'Quản lý nhận thuê', href: '/manage-hiring', icon: 'briefcase-outline' },
-  { label: 'Cài đặt sở thích', href: '/update-hobbies', icon: 'game-controller-outline' },
+  { label: 'Sở thích trên hồ sơ', href: '/update-hobbies', icon: 'game-controller-outline' },
   { label: 'Game yêu thích', href: '/favorite-games', icon: 'heart-outline' },
   { label: 'Điểm hành vi', href: '/behavior-history', icon: 'analytics-outline' },
   { label: 'Người dùng đã chặn', href: '/blocked-users', icon: 'ban-outline' },
@@ -154,6 +156,9 @@ export default function PersonalScreen() {
                   hitSlop={hitSlop.md}
                   accessibilityRole="button"
                   accessibilityLabel="Cập nhật số dư"
+                  accessibilityState={{ disabled: refreshingBalance, busy: refreshingBalance }}
+                  aria-disabled={refreshingBalance}
+                  aria-busy={refreshingBalance}
                   onPress={() => void refreshBalance()}
                   disabled={refreshingBalance}
                   style={({ pressed }) => [
@@ -184,7 +189,7 @@ export default function PersonalScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.activeBalance}>
+                <Text style={styles.activeBalance} numberOfLines={1}>
                   Đang chờ về ví:{' '}
                   <Text style={styles.activeBalanceValue}>
                     {balanceKnown ? formatVnd(pendingBalance) : '—'}
@@ -225,6 +230,7 @@ export default function PersonalScreen() {
               <Pressable
                 onPress={() => router.push('/deposit')}
                 accessibilityRole="button"
+                accessibilityLabel="Nạp tiền vào ví"
                 style={({ pressed }) => [
                   styles.walletAction,
                   pressed && styles.pressed,
@@ -242,6 +248,7 @@ export default function PersonalScreen() {
               <Pressable
                 onPress={() => router.push('/withdraw')}
                 accessibilityRole="button"
+                accessibilityLabel="Rút tiền từ ví"
                 style={({ pressed }) => [
                   styles.walletAction,
                   pressed && styles.pressed,
@@ -293,7 +300,11 @@ export default function PersonalScreen() {
           <Pressable
             onPress={() => void handleSignOut()}
             accessibilityRole="button"
-            accessibilityLabel="Đăng xuất"
+            accessibilityLabel={signingOut ? 'Đang đăng xuất' : 'Đăng xuất'}
+            accessibilityState={{ disabled: signingOut, busy: signingOut }}
+            aria-disabled={signingOut}
+            aria-busy={signingOut}
+            disabled={signingOut}
             style={({ pressed }) => [
               styles.signOut,
               pressed && styles.menuRowPressed,
@@ -303,7 +314,9 @@ export default function PersonalScreen() {
             <View style={styles.menuIcon}>
               <Ionicons name="log-out-outline" size={18} color={colors.danger} />
             </View>
-            <Text style={styles.signOutLabel}>Đăng xuất</Text>
+            <Text style={styles.signOutLabel}>
+              {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+            </Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -341,6 +354,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 3,
+    minHeight: touchTarget,
   },
   editText: {
     fontFamily: fonts.medium,
@@ -375,8 +389,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   iconButton: {
-    width: 30,
-    height: 30,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -389,11 +403,14 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 3,
     marginTop: 4,
+    minHeight: touchTarget,
   },
   activeBalance: {
     fontFamily: fonts.regular,
     fontSize: type.bodySmall.fontSize,
     color: violet[200],
+    flexShrink: 1,
+    minWidth: 0,
   },
   availableText: {
     fontFamily: fonts.regular,
@@ -411,6 +428,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 5,
     marginTop: spacing.xs,
+    minHeight: touchTarget,
   },
   balanceNoticeText: {
     flex: 1,

@@ -63,7 +63,7 @@ export function PlayerRowCard({ player }: PlayerRowCardProps) {
         </Text>
 
         <View style={styles.metaRow}>
-          <Text style={styles.price}>
+          <Text style={styles.price} numberOfLines={1}>
             {formatNumber(player.pricePerHour)}đ/h
           </Text>
           <View style={styles.rating}>
@@ -141,11 +141,14 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: type.body.fontSize,
     color: colors.primaryInk,
+    flexShrink: 1,
+    minWidth: 0,
   },
   rating: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    flexShrink: 0,
   },
   ratingValue: {
     fontFamily: fonts.medium,

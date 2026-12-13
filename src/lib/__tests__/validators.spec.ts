@@ -1,11 +1,15 @@
 import {
+  MAX_EMAIL_LENGTH,
   MAX_MESSAGE_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   OTP_LENGTH,
   isSixDigitOtp,
   messages,
   passwordRules,
   validateConfirmPassword,
   validateEmail,
+  validateLoginPassword,
   validateStrongPassword,
 } from '@/lib/validators';
 
@@ -20,9 +24,18 @@ describe('email', () => {
     expect(validateEmail('someone@gmail.com')).toBeNull();
   });
 
-  it('rejects anything without a dotted domain', () => {
+  it('rejects anything without a dotted domain or with trailing text', () => {
     expect(validateEmail('no-at-sign')).toBe(messages.invalidEmail);
     expect(validateEmail('a@b')).toBe(messages.invalidEmail);
+    expect(validateEmail('someone@gmail.com trailing')).toBe(messages.invalidEmail);
+    expect(validateEmail('someone@gmail.com@evil.test')).toBe(messages.invalidEmail);
+  });
+
+  it('matches the API email length limit', () => {
+    expect(MAX_EMAIL_LENGTH).toBe(255);
+    expect(validateEmail(`${'a'.repeat(256)}@example.com`)).toBe(
+      messages.invalidEmail,
+    );
   });
 });
 
@@ -39,14 +52,35 @@ describe('password', () => {
       'NoDigits!!',
       'NoSpecial1',
       'Aa1@',
-      'waytoolongwaytoolongwaytoolongwaytoolong1@',
     ];
     failing.forEach((value) => {
       expect(validateStrongPassword(value)).toBe(messages.invalidPass);
     });
   });
 
+  it('uses the backend 8-72 character boundary for creation and login', () => {
+    const thirtyOne = `Aa1@${'x'.repeat(27)}`;
+    const seventyTwo = `Aa1@${'x'.repeat(68)}`;
+    const seventyThree = `Aa1@${'x'.repeat(69)}`;
+
+    expect(MIN_PASSWORD_LENGTH).toBe(8);
+    expect(MAX_PASSWORD_LENGTH).toBe(72);
+    expect(thirtyOne).toHaveLength(31);
+    expect(validateStrongPassword(thirtyOne)).toBeNull();
+    expect(validateStrongPassword(seventyTwo)).toBeNull();
+    expect(validateStrongPassword(seventyThree)).toBe(messages.passwordTooLong);
+    expect(validateLoginPassword(seventyTwo)).toBeNull();
+    expect(validateLoginPassword(seventyThree)).toBe(messages.passwordTooLong);
+    expect(passwordRules(seventyTwo)[0]).toEqual({
+      label: '8-72 kí tự',
+      satisfied: true,
+    });
+    expect(passwordRules(seventyThree)[0].satisfied).toBe(false);
+  });
+
   it('shows one unsatisfied rule per weakness, not a generic error', () => {
+    expect(messages.invalidPass).toMatch(/chữ hoa.*chữ thường.*chữ số/);
+    expect(messages.invalidPass).toContain('!@#$&*~');
     const unsatisfied = passwordRules('nocaps1234')
       .filter((rule) => !rule.satisfied)
       .map((rule) => rule.label);

@@ -11,9 +11,10 @@ interface CheckboxProps {
 export function Checkbox({ checked, onPress, label }: CheckboxProps) {
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      role="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
@@ -24,7 +25,11 @@ export function Checkbox({ checked, onPress, label }: CheckboxProps) {
           ) : null}
         </View>
       </View>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? (
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -58,5 +63,6 @@ const styles = StyleSheet.create({
     lineHeight: type.body.lineHeight,
     color: colors.text,
     flexShrink: 1,
+    minWidth: 0,
   },
 });

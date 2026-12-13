@@ -113,7 +113,7 @@ export default function HiringStageScreen() {
           <View style={styles.countdownCard}>
             <Text style={styles.countdownLabel}>Thời gian còn lại</Text>
             <Text style={[styles.countdownValue, type.display]}>
-              {formatCountdown(remaining)}
+              {remaining > 0 ? formatCountdown(remaining) : 'Đã hết giờ'}
             </Text>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${progress * 100}%` }]} />

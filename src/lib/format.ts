@@ -83,6 +83,13 @@ export const secondsBetween = (from: string, to: string): number => {
   return Math.floor((end - start) / 1000);
 };
 
+export const countdownSeconds = (target: string | null | undefined, now: number): number => {
+  if (!target) return 0;
+  const expiresAt = new Date(target).getTime();
+  if (!Number.isFinite(expiresAt)) return 0;
+  return Math.max(0, Math.floor((expiresAt - now) / 1000));
+};
+
 export const formatCountdown = (totalSeconds: number): string => {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(seconds / 3600);

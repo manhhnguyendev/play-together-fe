@@ -35,6 +35,8 @@ import type {
   UserProfile,
   UserSummary,
   WalletSummary,
+  WithdrawalRequestResult,
+  WithdrawalView,
 } from '../v2/types';
 
 const toDateOnly = (value: string): string => value.slice(0, 10);
@@ -175,9 +177,8 @@ export const userService = {
   },
 
   updateServiceInfo: async (body: ServiceUserModel) => {
-    const profile = await apiGet<UserProfile>(`${API_URL.users}/me`);
     await apiPatch(`${API_URL.users}/me/player-mode`, {
-      enabled: profile.isPlayer,
+      enabled: body.isPlayer,
       pricePerHour: body.pricePerHour,
       maxHoursPerHire: body.maxHourHire,
     });
@@ -194,12 +195,16 @@ export const userService = {
     await apiPost(`${API_URL.wallet}/deposits`, { amount: body.money });
   },
 
-  withdraw: async (body: WithdrawModel) => {
-    await apiPost(`${API_URL.wallet}/withdrawals`, {
+  withdraw: async (body: WithdrawModel) =>
+    apiPost<WithdrawalRequestResult>(`${API_URL.wallet}/withdrawals`, {
       amount: body.moneyWithdraw,
       note: body.phoneNumberMomo,
-    });
-  },
+    }),
+
+  getWithdrawals: (pageSize: number) =>
+    apiGet<Paginated<WithdrawalView>>(
+      `${API_URL.wallet}/withdrawals${buildQuery({ pageSize })}`,
+    ),
 
   getMomoLink: async (body: MomoCreateModel) => {
     const deposit = await apiPost<{

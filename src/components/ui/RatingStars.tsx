@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, hitSlop, spacing, type } from '@/theme';
+import { colors, fonts, hitSlop, spacing, touchTarget, type } from '@/theme';
 
 interface RatingStarsProps {
   value: number;
@@ -20,20 +20,28 @@ export function RatingStars({
   return (
     <View
       style={styles.row}
-      accessibilityLabel={`${value.toFixed(1)} trên 5 sao`}
-      accessibilityRole={editable ? 'adjustable' : 'text'}
+      accessibilityLabel={
+        editable
+          ? value > 0
+            ? `Đánh giá: ${value} trên 5 sao`
+            : 'Chưa chọn số sao'
+          : `${value.toFixed(1)} trên 5 sao`
+      }
+      accessibilityRole={editable ? 'radiogroup' : 'text'}
     >
       {[1, 2, 3, 4, 5].map((star) => {
         const filled = value >= star;
+        const checked = value === star;
         const icon = filled ? 'star' : 'star-outline';
         const color = filled ? colors.gold : colors.primaryBorder;
         return editable ? (
           <Pressable
             key={star}
             hitSlop={hitSlop.sm}
-            accessibilityRole="button"
+            accessibilityRole="radio"
             accessibilityLabel={`Đánh giá ${star} sao`}
-            accessibilityState={{ selected: filled }}
+            accessibilityState={{ checked }}
+            aria-checked={checked}
             onPress={() => onChange?.(star)}
             style={({ pressed }) => [styles.starButton, pressed && styles.pressed]}
           >
@@ -50,7 +58,12 @@ export function RatingStars({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  starButton: { alignItems: 'center', justifyContent: 'center', minWidth: 28, minHeight: 28 },
+  starButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: touchTarget,
+    minHeight: touchTarget,
+  },
   pressed: { opacity: 0.6, transform: [{ scale: 0.92 }] },
   value: {
     marginLeft: spacing.xs,

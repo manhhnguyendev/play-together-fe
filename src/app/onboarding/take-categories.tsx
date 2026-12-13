@@ -13,6 +13,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { gameService, hobbyService } from '@/api/services/catalog';
 import type { GamesModel } from '@/api/types';
 import { Button, ErrorView, ListSkeleton, useToast } from '@/components/ui';
@@ -39,7 +40,20 @@ export default function TakeCategoriesScreen() {
   const signOut = useAuthStore((state) => state.signOut);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.replace('/(auth)/login');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   // queryKeys.allGames is cached as a bare array everywhere else it is opened
   // (filter, favourite games, skills); a second shape under one key makes the
@@ -52,6 +66,7 @@ export default function TakeCategoriesScreen() {
   const games = gamesQuery.data ?? [];
 
   const toggle = (game: GamesModel) => {
+    setSubmitError(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(game.id)) next.delete(game.id);
@@ -62,9 +77,10 @@ export default function TakeCategoriesScreen() {
 
   const submit = async () => {
     if (selected.size === 0) {
-      toast.show('Vui lòng chọn ít nhất 1 tựa game', 'error');
+      router.replace('/(tabs)/home');
       return;
     }
+    setSubmitError(null);
     setSubmitting(true);
     try {
       await hobbyService.create(
@@ -73,10 +89,23 @@ export default function TakeCategoriesScreen() {
       toast.show('Đã lưu sở thích của bạn', 'success');
       router.replace('/(tabs)/home');
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Không thể lưu sở thích',
-        'error',
-      );
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 ||
+          error.status === 409 ||
+          error.status === 422)
+      ) {
+        setSubmitError(
+          error.message || 'Danh sách sở thích chưa hợp lệ, vui lòng chọn lại.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Không thể lưu sở thích',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -95,13 +124,18 @@ export default function TakeCategoriesScreen() {
         />
         <Pressable
           hitSlop={hitSlop.md}
-          onPress={async () => {
-            await signOut();
-            router.replace('/(auth)/login');
-          }}
+          onPress={() => void handleSignOut()}
           accessibilityRole="button"
-          accessibilityLabel="Đăng xuất"
-          style={({ pressed }) => [styles.logout, pressed && styles.pressed]}
+          accessibilityLabel={signingOut ? 'Đang đăng xuất' : 'Đăng xuất'}
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          aria-disabled={signingOut}
+          aria-busy={signingOut}
+          disabled={signingOut}
+          style={({ pressed }) => [
+            styles.logout,
+            pressed && styles.pressed,
+            signingOut && styles.pressed,
+          ]}
         >
           <Ionicons name="log-out-outline" size={20} color={colors.textMuted} />
         </Pressable>
@@ -116,8 +150,8 @@ export default function TakeCategoriesScreen() {
       >
         <Text style={[styles.title, type.title1]}>Bạn thích tựa game nào?</Text>
         <Text style={[styles.subtitle, type.body]}>
-          Chọn ít nhất 1 tựa game để chúng tôi gợi ý những người chơi phù hợp
-          với bạn.
+          Chọn những game bạn thích để gợi ý người chơi phù hợp. Bạn có thể bỏ
+          qua và cập nhật lại sau trong hồ sơ.
         </Text>
       </View>
 
@@ -146,6 +180,7 @@ export default function TakeCategoriesScreen() {
                 onPress={() => toggle(game)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
+                aria-pressed={active}
                 accessibilityLabel={label ?? 'Tựa game'}
                 style={[styles.chip, { width: chip }, active && styles.chipActive]}
               >
@@ -185,14 +220,19 @@ export default function TakeCategoriesScreen() {
         ]}
       >
         <View style={[styles.footerInner, contentStyle]}>
+          {submitError ? (
+            <Text style={styles.fieldError} accessibilityRole="alert">
+              {submitError}
+            </Text>
+          ) : null}
           <Text style={[styles.counter, type.bodySmall]}>
             Đã chọn {selected.size} tựa game
+            {selected.size === 0 ? ' — bạn có thể bỏ qua' : ''}
           </Text>
           <Button
             label="HOÀN TẤT"
             size="lg"
             loading={submitting}
-            disabled={games.length === 0}
             onPress={submit}
           />
         </View>
@@ -301,4 +341,5 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
+  fieldError: { color: colors.danger },
 });

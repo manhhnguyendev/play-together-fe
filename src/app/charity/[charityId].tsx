@@ -14,6 +14,7 @@ import {
   AppBar,
   Button,
   DetailSkeleton,
+  EmptyState,
   ErrorView,
   SectionHeader,
 } from '@/components/ui';
@@ -38,6 +39,21 @@ export default function CharityDetailScreen() {
 
   const charity = charityQuery.data;
   const logoSize = isSmall ? 104 : 128;
+
+  if (!charityId) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <AppBar title="Tổ chức từ thiện" />
+        <EmptyState
+          icon="heart-outline"
+          title="Không xác định được quỹ từ thiện"
+          description="Đường dẫn thiếu mã quỹ, nên trang này không có thông tin để hiển thị."
+          actionLabel="Về danh sách quỹ"
+          onAction={() => router.replace('/(tabs)/charity')}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>

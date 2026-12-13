@@ -16,7 +16,7 @@ export function SectionHeader({ title, actionLabel, onAction, icon }: SectionHea
         {icon ? (
           <Ionicons name={icon} size={18} color={colors.primaryAction} />
         ) : null}
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title} numberOfLines={2}>{title}</Text>
       </View>
       {actionLabel && onAction ? (
         <Pressable
@@ -26,7 +26,7 @@ export function SectionHeader({ title, actionLabel, onAction, icon }: SectionHea
           onPress={onAction}
           style={({ pressed }) => [styles.actionWrap, pressed && styles.pressed]}
         >
-          <Text style={styles.action}>{actionLabel}</Text>
+          <Text style={styles.action} numberOfLines={1}>{actionLabel}</Text>
           <Ionicons name="chevron-forward" size={13} color={colors.primaryAction} />
         </Pressable>
       ) : null}
@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     paddingVertical: spacing.xxs,
+    minHeight: touchTarget,
   },
   pressed: { opacity: 0.6 },
   action: {

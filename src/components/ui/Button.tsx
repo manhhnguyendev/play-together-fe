@@ -99,6 +99,9 @@ export function Button({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: isDisabled, busy: loading }}
+        aria-disabled={isDisabled}
+        aria-busy={loading}
+        disabled={isDisabled}
         onPress={onPress}
         onPressIn={isDisabled ? undefined : press.onPressIn}
         onPressOut={isDisabled ? undefined : () => { press.onPressOut(); dim(1); }}

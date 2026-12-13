@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ApiError } from '@/api/client';
 import { gameOfUserService, gameService } from '@/api/services/catalog';
 import { userService } from '@/api/services/users';
 import type { GameOfUserModel } from '@/api/types';
@@ -17,6 +18,7 @@ import {
   AppBar,
   DetailSkeleton,
   ErrorView,
+  InlineError,
   SelectField,
   useToast,
 } from '@/components/ui';
@@ -126,12 +128,16 @@ function SkillRow({
     rankId: string | null;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [rankError, setRankError] = useState<string | null>(null);
 
   const rankId =
     rankOverride?.gameId === game.id ? rankOverride.rankId : savedRankId;
 
-  const setRankId = (value: string | null) =>
+  const setRankId = (value: string | null) => {
     setRankOverride({ gameId: game.id, rankId: value });
+    setRankError(null);
+  };
 
   // The game's rank list decides whether a rank can be picked: gating the query
   // on "this skill already has a rank" left a freshly added skill with no way to
@@ -160,20 +166,27 @@ function SkillRow({
         queryKey: queryKeys.gamesOfUser(userId),
       });
       toast.show('Cập nhật thành công', 'success');
-    } catch {
+    } catch (error) {
       setRankId(previous);
-      toast.show('Cập nhật thất bại', 'error');
+      if (
+        error instanceof ApiError &&
+        (error.status === 400 || error.status === 422)
+      ) {
+        setRankError(error.message || 'Rank chưa phù hợp với tựa game này.');
+      } else {
+        toast.show('Cập nhật thất bại', 'error');
+      }
     }
   };
 
   const remove = async () => {
     if (!canDelete) {
-      toast.show(
+      setRemoveError(
         'Trạng thái nhận yêu cầu thuê đang bật, bạn cần có tối thiểu 1 kỹ năng',
-        'error',
       );
       return;
     }
+    setRemoveError(null);
     setBusy(true);
     try {
       await gameOfUserService.remove(game.id);
@@ -210,6 +223,7 @@ function SkillRow({
           <Ionicons name="trash-outline" size={19} color={colors.danger} />
         </Pressable>
       </View>
+      {removeError ? <InlineError message={removeError} /> : null}
       {options.length > 0 ? (
         <SelectField
           variant="floating"
@@ -217,6 +231,7 @@ function SkillRow({
           placeholder="Chọn rank"
           value={rankId}
           options={options}
+          error={rankError}
           onChange={(value) => void changeRank(value)}
         />
       ) : null}

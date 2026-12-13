@@ -103,8 +103,8 @@ export default function FavoriteGamesScreen() {
         >
           <View style={[styles.column, contentStyle]}>
             <Text style={[styles.hint, type.bodySmall]}>
-              Chọn những game bạn thích để chúng xuất hiện trong gợi ý và bộ lọc
-              tìm người chơi.
+              Danh sách riêng, khác “Sở thích trên hồ sơ”. Mỗi lần chạm tim sẽ lưu
+              ngay và dùng để ưu tiên gợi ý, tìm kiếm cùng bộ lọc game.
             </Text>
 
             {games.map((game) => {
@@ -117,7 +117,10 @@ export default function FavoriteGamesScreen() {
                   key={game.id}
                   accessibilityRole="button"
                   accessibilityLabel={label}
-                  accessibilityState={{ selected: favorite, disabled: busy }}
+                  accessibilityState={{ selected: favorite, disabled: busy, busy }}
+                  aria-pressed={favorite}
+                  aria-disabled={busy}
+                  aria-busy={busy}
                   hitSlop={hitSlop.sm}
                   disabled={busy}
                   onPress={() => toggle.mutate({ game, favorite })}

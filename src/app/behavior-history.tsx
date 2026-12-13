@@ -127,7 +127,16 @@ function ScoreBar({
         <Text style={styles.scoreLabel}>{label}</Text>
         <Text style={styles.scoreValue}>{value === null ? '—' : `${value}/100`}</Text>
       </View>
-      <View style={styles.scoreTrack}>
+      <View
+        style={styles.scoreTrack}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={`${label}: ${value === null ? 'chưa có dữ liệu' : `${value} trên 100`}`}
+        accessibilityValue={value === null ? undefined : { min: 0, max: 100, now: value }}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value ?? undefined}
+      >
         <View
           style={[
             styles.scoreFill,
@@ -159,18 +168,19 @@ function HistoryRow({ item }: { item: BehaviorHistoryItem }) {
         />
       </View>
       <View style={styles.rowBody}>
-        <Text style={styles.rowTitle}>{EVENT_LABELS[item.event]}</Text>
-        <Text style={styles.rowMeta}>
+        <Text style={styles.rowTitle} numberOfLines={2}>{EVENT_LABELS[item.event]}</Text>
+        <Text style={styles.rowMeta} numberOfLines={2}>
           {POINT_TYPE_LABELS[item.pointType]} ·{' '}
           {formatDateTime(item.createdAt)}
         </Text>
-        {item.note ? <Text style={styles.rowNote}>{item.note}</Text> : null}
+        {item.note ? <Text style={styles.rowNote} numberOfLines={3}>{item.note}</Text> : null}
       </View>
       <Text
         style={[
           styles.delta,
           { color: added ? colors.primaryAction : colors.danger },
         ]}
+        numberOfLines={1}
       >
         {added ? '+' : '−'}
         {item.amount}

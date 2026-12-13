@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { authService } from '@/api/services/auth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import {
@@ -12,10 +13,11 @@ import {
 } from '@/components/ui';
 import { registerDraft } from '@/features/auth/registerDraft';
 import { useAppRouter } from '@/hooks/useAppRouter';
+import { apiValidationField, displayNameError } from '@/lib/formValidators';
 import { toCalendarDate } from '@/lib/format';
 import { PROVINCE_OPTIONS } from '@/lib/provinces';
 import { messages } from '@/lib/validators';
-import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
+import { colors, fonts, hitSlop, radius, spacing, touchTarget, type } from '@/theme';
 
 export default function CompleteRegisterScreen() {
   const router = useAppRouter();
@@ -31,6 +33,7 @@ export default function CompleteRegisterScreen() {
     city?: string | null;
     birthday?: string | null;
   }>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!draft) {
@@ -50,7 +53,7 @@ export default function CompleteRegisterScreen() {
   }
 
   const submit = async () => {
-    const nameValidation = name.trim() ? null : messages.nameNull;
+    const nameValidation = displayNameError(name);
     const cityValidation = city ? null : messages.cityNull;
     const birthdayValidation = birthday ? null : messages.birthdayNull;
     setErrors({
@@ -58,6 +61,7 @@ export default function CompleteRegisterScreen() {
       city: cityValidation,
       birthday: birthdayValidation,
     });
+    setSubmitError(null);
     if (nameValidation || cityValidation || birthdayValidation) return;
 
     setSubmitting(true);
@@ -76,10 +80,47 @@ export default function CompleteRegisterScreen() {
       toast.show('Đăng kí tài khoản thành công', 'success');
       router.replace('/(auth)/login');
     } catch (error) {
-      toast.show(
-        error instanceof Error ? error.message : 'Kiểm tra lại thông tin',
-        'error',
-      );
+      if (
+        error instanceof ApiError &&
+        (error.code === 'email_taken' || error.code === 'email_not_verified')
+      ) {
+        registerDraft.clear();
+        toast.show(error.message, 'error');
+        router.replace('/(auth)/register');
+      } else if (
+        error instanceof ApiError &&
+        (error.code === 'validation_failed' ||
+          error.status === 400 ||
+          error.status === 422)
+      ) {
+        const field = apiValidationField(error, [
+          'name',
+          'city',
+          'dateOfBirth',
+          'gender',
+        ]);
+        if (field === 'name' || field === 'city' || field === 'dateOfBirth') {
+          setErrors((current) => ({ ...current, [field]: error.message }));
+        } else {
+          setSubmitError(
+            error.message || 'Thông tin đăng ký chưa hợp lệ, vui lòng kiểm tra lại.',
+          );
+        }
+      } else if (
+        error instanceof ApiError &&
+        error.status === 409
+      ) {
+        setSubmitError(
+          error.message || 'Thông tin đăng ký chưa hợp lệ, vui lòng kiểm tra lại.',
+        );
+      } else {
+        toast.show(
+          error instanceof ApiError && error.message
+            ? error.message
+            : 'Kiểm tra lại thông tin',
+          'error',
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -102,6 +143,7 @@ export default function CompleteRegisterScreen() {
         error={errors.name}
         onChangeText={(value) => {
           setName(value);
+          setSubmitError(null);
           if (errors.name) setErrors((prev) => ({ ...prev, name: null }));
         }}
       />
@@ -115,6 +157,7 @@ export default function CompleteRegisterScreen() {
         error={errors.city}
         onChange={(value) => {
           setCity(value);
+          setSubmitError(null);
           if (errors.city) setErrors((prev) => ({ ...prev, city: null }));
         }}
       />
@@ -127,13 +170,18 @@ export default function CompleteRegisterScreen() {
         error={errors.birthday}
         onChange={(date) => {
           setBirthday(date);
+          setSubmitError(null);
           if (errors.birthday) setErrors((prev) => ({ ...prev, birthday: null }));
         }}
       />
 
       <View>
         <Text style={styles.label}>Giới tính</Text>
-        <View style={styles.genderRow}>
+        <View
+          style={styles.genderRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Giới tính"
+        >
           {[
             { label: 'Nam', value: true },
             { label: 'Nữ', value: false },
@@ -144,8 +192,12 @@ export default function CompleteRegisterScreen() {
                 key={option.label}
                 accessibilityRole="radio"
                 accessibilityLabel={option.label}
-                accessibilityState={{ selected: active }}
-                onPress={() => setGender(option.value)}
+                accessibilityState={{ checked: active }}
+                aria-checked={active}
+                onPress={() => {
+                  setGender(option.value);
+                  setSubmitError(null);
+                }}
                 style={[styles.genderOption, active && styles.genderOptionActive]}
               >
                 <View style={[styles.radio, active && styles.radioActive]}>
@@ -153,6 +205,7 @@ export default function CompleteRegisterScreen() {
                 </View>
                 <Text
                   style={[styles.genderLabel, active && styles.genderLabelActive]}
+                  numberOfLines={1}
                 >
                   {option.label}
                 </Text>
@@ -161,6 +214,12 @@ export default function CompleteRegisterScreen() {
           })}
         </View>
       </View>
+
+      {submitError ? (
+        <Text style={styles.fieldError} accessibilityRole="alert">
+          {submitError}
+        </Text>
+      ) : null}
 
       <Button
         label="HOÀN TẤT"
@@ -171,9 +230,10 @@ export default function CompleteRegisterScreen() {
 
       <Pressable
         hitSlop={hitSlop.sm}
-        accessibilityRole="link"
+        accessibilityRole="button"
         accessibilityLabel="Quay lại đăng nhập"
         onPress={() => router.replace('/(auth)/login')}
+        style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
       >
         <Text style={styles.loginLink}>
           Bạn đã có tài khoản? Quay lại đăng nhập
@@ -184,6 +244,7 @@ export default function CompleteRegisterScreen() {
 }
 
 const styles = StyleSheet.create({
+  fieldError: { color: colors.danger },
   label: {
     fontFamily: fonts.semibold,
     fontSize: type.overline.fontSize,
@@ -239,6 +300,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     color: colors.primaryInk,
   },
+  loginButton: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
   loginLink: {
     textAlign: 'center',
     fontFamily: fonts.semibold,

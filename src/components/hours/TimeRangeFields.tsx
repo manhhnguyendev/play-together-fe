@@ -7,6 +7,8 @@ interface TimeRangeFieldsProps {
   fromMinute: string;
   toHour: string;
   toMinute: string;
+  fromError?: string | null;
+  toError?: string | null;
   onChange: (
     part: 'fromHour' | 'fromMinute' | 'toHour' | 'toMinute',
     value: string,
@@ -31,6 +33,8 @@ export function TimeRangeFields({
   fromMinute,
   toHour,
   toMinute,
+  fromError,
+  toError,
   onChange,
 }: TimeRangeFieldsProps) {
   const emit = (range: Range, value: string) => {
@@ -52,6 +56,7 @@ export function TimeRangeFields({
         keyboardType="number-pad"
         maxLength={5}
         value={display(fromHour, fromMinute)}
+        error={fromError}
         onChangeText={(value) => emit('from', value)}
       />
       <TextField
@@ -61,6 +66,7 @@ export function TimeRangeFields({
         keyboardType="number-pad"
         maxLength={5}
         value={display(toHour, toMinute)}
+        error={toError}
         onChangeText={(value) => emit('to', value)}
       />
     </View>

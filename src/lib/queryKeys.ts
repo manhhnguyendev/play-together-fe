@@ -46,6 +46,8 @@ export const queryKeys = {
   sessionStats: (granularity: string, buckets: number) =>
     ['users', 'session-stats', granularity, buckets] as const,
   unActiveBalances: ['users', 'un-active-balances'] as const,
+  withdrawals: (pageSize: number) =>
+    ['users', 'withdrawals', pageSize] as const,
   transactions: (type: string, operation: string, pageSize: number) =>
     ['users', 'transactions', type, operation, pageSize] as const,
   charities: (search: string, pageSize: number) =>

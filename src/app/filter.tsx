@@ -118,7 +118,11 @@ export default function FilterScreen() {
           showsVerticalScrollIndicator={false}
         >
           <SectionLabel>Lọc theo</SectionLabel>
-          <View style={styles.group}>
+          <View
+            style={styles.group}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Cách sắp xếp người chơi"
+          >
             {SORT_OPTIONS.map((option) => (
               <RadioRow
                 key={option.value}
@@ -178,6 +182,7 @@ export default function FilterScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Chữ cái ${letter}`}
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   onPress={() =>
                     setDraft((current) => ({
                       ...current,
@@ -210,6 +215,7 @@ export default function FilterScreen() {
             <View style={styles.priceField}>
               <Text style={styles.priceLabel}>Từ</Text>
               <TextInput
+                accessibilityLabel="Giá thuê từ"
                 value={startPriceText}
                 onChangeText={setStartPriceText}
                 keyboardType="number-pad"
@@ -223,6 +229,7 @@ export default function FilterScreen() {
             <View style={styles.priceField}>
               <Text style={styles.priceLabel}>Đến</Text>
               <TextInput
+                accessibilityLabel="Giá thuê đến"
                 value={endPriceText}
                 onChangeText={setEndPriceText}
                 keyboardType="number-pad"
@@ -242,6 +249,7 @@ export default function FilterScreen() {
               <Pressable
                 key={preset.label}
                 accessibilityRole="button"
+                accessibilityLabel={`Giá từ ${preset.label.replace(' - ', ' đến ')}`}
                 onPress={() => applyPreset(preset.start, preset.end)}
                 style={({ pressed }) => [
                   styles.preset,
@@ -256,7 +264,11 @@ export default function FilterScreen() {
           <Divider />
 
           <SectionLabel>Tùy chọn trạng thái của người chơi</SectionLabel>
-          <View style={styles.group}>
+          <View
+            style={styles.group}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Trạng thái của người chơi"
+          >
             {STATUS_OPTIONS.map((option) => (
               <RadioRow
                 key={option.value}
@@ -346,6 +358,7 @@ function RadioRow({
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       style={({ pressed }) => [styles.radioRow, pressed && { opacity: 0.7 }]}
     >
       <View style={styles.radioLabelWrap}>
@@ -356,7 +369,10 @@ function RadioRow({
             color={selected ? colors.primaryAction : colors.textMuted}
           />
         ) : null}
-        <Text style={[styles.radioLabel, selected && styles.radioLabelActive]}>
+        <Text
+          style={[styles.radioLabel, selected && styles.radioLabelActive]}
+          numberOfLines={1}
+        >
           {label}
         </Text>
       </View>
@@ -436,8 +452,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   letterChip: {
-    width: 36,
-    height: 36,
+    width: touchTarget,
+    height: touchTarget,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
@@ -485,6 +501,7 @@ const styles = StyleSheet.create({
   priceInput: {
     flex: 1,
     minWidth: 0,
+    height: '100%',
     fontFamily: fonts.regular,
     fontSize: type.body.fontSize,
     color: colors.text,
@@ -514,7 +531,7 @@ const styles = StyleSheet.create({
   },
   preset: {
     paddingHorizontal: spacing.md,
-    minHeight: 36,
+    minHeight: touchTarget,
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.primaryFaint,

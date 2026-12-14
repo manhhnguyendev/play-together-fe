@@ -160,6 +160,7 @@ export const userService = {
     return legacyArray(profile.images, (image) => ({
       id: image.id,
       imageLink: resolveAssetUrl(image.url),
+      thumbLink: image.thumbUrl ? resolveAssetUrl(image.thumbUrl) : null,
     }));
   },
 

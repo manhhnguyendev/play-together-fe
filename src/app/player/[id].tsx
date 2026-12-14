@@ -237,7 +237,7 @@ export default function PlayerProfileScreen() {
                     style={({ pressed }) => pressed && styles.pressed}
                   >
                     <Image
-                      source={{ uri: image.imageLink }}
+                      source={{ uri: image.thumbLink ?? image.imageLink }}
                       style={[styles.galleryImage, { width: tile * 1.4 }]}
                       contentFit="cover"
                       transition={140}

@@ -351,7 +351,7 @@ export default function UserProfileScreen() {
                       style={({ pressed }) => pressed && styles.pressed}
                     >
                       <Image
-                        source={{ uri: image.imageLink }}
+                        source={{ uri: image.thumbLink ?? image.imageLink }}
                         style={[styles.userImage, { width: tile, height: Math.round(tile * 0.75) }]}
                         contentFit="cover"
                         transition={140}

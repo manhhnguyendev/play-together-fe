@@ -42,4 +42,39 @@ describe('userService.getImagesOfUser', () => {
 
     expect(content[0].imageLink).toBe(cdn);
   });
+
+  it('carries the server-made grid copy next to the full picture', async () => {
+    // The grid draws a tile, the lightbox draws the file; loading the original for a tile costs a
+    // phone connection for pixels nobody can see.
+    mockedApiGet.mockResolvedValue(
+      {
+        id: 'a47bfeea-4682-4d63-85d7-2b8086090412',
+        images: [
+          {
+            id: 'img-0',
+            url: '/uploads/2026-11/747c8633-b971-46e0-a931-b12e533050b5.jpg',
+            thumbUrl: '/uploads/2026-11/747c8633-b971-46e0-a931-b12e533050b5-thumb.webp',
+            isAvatar: false,
+          },
+        ],
+      } as never,
+    );
+
+    const { content } = await userService.getImagesOfUser('user-1');
+
+    expect(content[0].thumbLink).toBe(
+      `${assetOrigin()}/uploads/2026-11/747c8633-b971-46e0-a931-b12e533050b5-thumb.webp`,
+    );
+    expect(content[0].imageLink).toBe(
+      `${assetOrigin()}/uploads/2026-11/747c8633-b971-46e0-a931-b12e533050b5.jpg`,
+    );
+  });
+
+  it('has no copy to fall back from when the picture was already small', async () => {
+    mockedApiGet.mockResolvedValue(profileWithImages(['/uploads/2026-11/11111111-b971-46e0-a931-b12e533050b5.png']) as never);
+
+    const { content } = await userService.getImagesOfUser('user-1');
+
+    expect(content[0].thumbLink).toBeNull();
+  });
 });

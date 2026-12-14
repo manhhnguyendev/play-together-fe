@@ -71,6 +71,8 @@ export interface UserHobby {
 export interface UserImage {
   id: string;
   url: string;
+  /** Server-made grid copy, or null when the original was already small enough to keep as-is. */
+  thumbUrl: string | null;
   createdAt: string;
 }
 

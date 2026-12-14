@@ -211,6 +211,7 @@ export const toLegacyUserProfile = (
   images: profile.images.map<ImageModel>((image) => ({
     id: image.id,
     imageLink: resolveAssetUrl(image.url),
+    thumbLink: image.thumbUrl ? resolveAssetUrl(image.thumbUrl) : null,
   })),
   description: profile.bio ?? '',
   userBalance: wallet
@@ -244,6 +245,7 @@ export const toLegacyPlayer = (profile: UserProfile): PlayerModel => ({
   images: profile.images.map<ImageModel>((image) => ({
     id: image.id,
     imageLink: resolveAssetUrl(image.url),
+    thumbLink: image.thumbUrl ? resolveAssetUrl(image.thumbUrl) : null,
   })),
   description: profile.bio ?? '',
   rate: profile.rating,

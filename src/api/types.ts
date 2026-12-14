@@ -61,6 +61,8 @@ export interface ChangePasswordModel {
 export interface ImageModel {
   id: string;
   imageLink: string;
+  /** Grid-sized copy when the server made one; fall back to `imageLink` when it is null. */
+  thumbLink: string | null;
 }
 
 export interface AddImageModel {

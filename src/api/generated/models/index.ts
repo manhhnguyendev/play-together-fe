@@ -284,6 +284,8 @@ export * from './updateRankDto';
 export * from './updateSkillRankDto';
 export * from './updateStatusDto';
 export * from './updateStatusDtoStatus';
+export * from './uploadsControllerUploadBody';
+export * from './uploadView';
 export * from './upsertSkillDto';
 export * from './userHobbyView';
 export * from './userImageView';

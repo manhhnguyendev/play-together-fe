@@ -359,28 +359,43 @@ export default function ManageHiringScreen() {
                 actionLabel="Chỉnh sửa"
                 onAction={() => router.push('/update-hours')}
               />
-              {WEEK_DAYS.map((day) => {
-                const items = datingsByDay[day.day] ?? [];
-                return (
-                  <View key={day.day} style={styles.dayRow}>
-                    <Text style={styles.dayLabel}>{day.label}</Text>
-                    {items.length === 0 ? (
-                      <Text style={styles.dayEmpty}>—</Text>
-                    ) : (
-                      <View style={styles.hourChips}>
-                        {items.map((item) => (
-                          <View key={item.id} style={styles.hourChip}>
-                            <Text style={styles.hourText}>
-                              {formatMinuteOfDay(item.fromHour)} -{' '}
-                              {formatMinuteOfDay(item.toHour)}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+              {datingsQuery.isLoading ? (
+                <Text style={styles.dayEmpty}>Đang tải giờ online của bạn...</Text>
+              ) : datingsQuery.isError ? (
+                <InlineError
+                  error={datingsQuery.error}
+                  message="Không tải được giờ online của bạn."
+                  onRetry={() => datingsQuery.refetch()}
+                />
+              ) : (datingsQuery.data ?? []).length === 0 ? (
+                <Text style={styles.dayEmpty}>
+                  Bạn chưa đặt giờ online. Người thuê chỉ thấy bạn trong khung giờ
+                  đã đặt, hãy thêm giờ để xuất hiện nhiều hơn.
+                </Text>
+              ) : (
+                WEEK_DAYS.map((day) => {
+                  const items = datingsByDay[day.day] ?? [];
+                  return (
+                    <View key={day.day} style={styles.dayRow}>
+                      <Text style={styles.dayLabel}>{day.label}</Text>
+                      {items.length === 0 ? (
+                        <Text style={styles.dayEmpty}>—</Text>
+                      ) : (
+                        <View style={styles.hourChips}>
+                          {items.map((item) => (
+                            <View key={item.id} style={styles.hourChip}>
+                              <Text style={styles.hourText}>
+                                {formatMinuteOfDay(item.fromHour)} -{' '}
+                                {formatMinuteOfDay(item.toHour)}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              )}
             </View>
           </View>
         </ScrollView>

@@ -13,6 +13,7 @@ const summary = (part: Partial<UserSummary>): UserSummary => ({
   id: '2f7e8b4a-3f1c-4f5a-9c2b-1d6e7a8b9c0d',
   name: 'Ngọc Game Thủ',
   avatarUrl: null,
+  avatarThumbUrl: null,
   city: 'Hà Nội',
   gender: 'FEMALE',
   bio: null,
@@ -219,6 +220,18 @@ describe('avatar URLs', () => {
   it('turns a stored local upload path into a loadable URL', () => {
     const mapped = toLegacyUserSummary(summary({ avatarUrl: '/uploads/2026-11/6f1d2a1e.jpg' }));
     expect(mapped.avatar).toBe(`${assetOrigin()}/uploads/2026-11/6f1d2a1e.jpg`);
+  });
+
+  it('prefers the grid copy the server keeps beside a hosted picture', () => {
+    // A row of player cards is 44–64px each; loading the originals is what made a list of twenty
+    // players cost several megabytes on a phone connection.
+    const mapped = toLegacyUserSummary(
+      summary({
+        avatarUrl: '/uploads/2026-11/6f1d2a1e.jpg',
+        avatarThumbUrl: '/uploads/2026-11/6f1d2a1e-thumb.webp',
+      }),
+    );
+    expect(mapped.avatar).toBe(`${assetOrigin()}/uploads/2026-11/6f1d2a1e-thumb.webp`);
   });
 
   it('passes an absolute provider URL through and keeps an absent one empty', () => {

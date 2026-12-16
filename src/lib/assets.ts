@@ -21,3 +21,16 @@ export function resolveAssetUrl(url: string | null | undefined): string {
   if (!url) return '';
   return url.startsWith('/') ? `${assetOrigin()}${url}` : url;
 }
+
+/**
+ * A face in a row, a card, a chat header: the app never draws one wider than 124pt, so the 320px copy
+ * the server keeps beside a picture it hosts is the one worth putting on the wire. An external photo
+ * (Google) has no copy of ours, and a picture that never needed one has none either, so the original is
+ * the fallback rather than an empty circle.
+ */
+export function gridAvatarUrl(
+  thumbnail: string | null | undefined,
+  full: string | null | undefined,
+): string {
+  return resolveAssetUrl(thumbnail || full);
+}

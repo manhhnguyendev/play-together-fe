@@ -154,13 +154,22 @@ export default function HistoryDetailScreen() {
             </View>
           ) : null}
 
-          {timeline.length > 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Tiến trình</Text>
-              {historyQuery.isError ? (
-                <InlineError error={historyQuery.error} onRetry={() => historyQuery.refetch()} />
-              ) : null}
-              {timeline.map((entry, index) => (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Tiến trình</Text>
+            {historyQuery.isError && timeline.length === 0 ? (
+              <InlineError
+                error={historyQuery.error}
+                message="Không tải được tiến trình của phiên này."
+                onRetry={() => historyQuery.refetch()}
+              />
+            ) : historyQuery.isLoading ? (
+              <Text style={styles.timelineEmpty}>Đang tải tiến trình...</Text>
+            ) : timeline.length === 0 ? (
+              <Text style={styles.timelineEmpty}>
+                Phiên này chưa có mốc thay đổi trạng thái nào.
+              </Text>
+            ) : (
+              timeline.map((entry, index) => (
                 <View key={entry.id} style={styles.timelineRow}>
                   <View style={styles.timelineMarker}>
                     <View
@@ -185,9 +194,9 @@ export default function HistoryDetailScreen() {
                     ) : null}
                   </View>
                 </View>
-              ))}
-            </View>
-          ) : null}
+              ))
+            )}
+          </View>
 
           {rating ? (
             <View style={styles.card}>
@@ -362,6 +371,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: type.caption.fontSize,
     color: colors.textMuted,
+  },
+  timelineEmpty: {
+    fontFamily: fonts.regular,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.textMuted,
+    paddingVertical: spacing.xs,
   },
   timelineReason: {
     fontFamily: fonts.regular,

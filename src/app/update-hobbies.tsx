@@ -11,6 +11,7 @@ import {
   AppBar,
   Button,
   Checkbox,
+  EmptyState,
   ErrorView,
   ListSkeleton,
   useToast,
@@ -151,8 +152,19 @@ export default function UpdateHobbiesScreen() {
                 </Text>
               </View>
             }
-            renderItem={({ item }) => {
-              const active = Boolean(selected[item.id]);
+            ListEmptyComponent={
+              <EmptyState
+                icon="game-controller-outline"
+                title="Chưa có game nào"
+                description="Danh sách game của hệ thống đang trống, nên chưa chọn được sở thích. Thử tải lại sau ít phút."
+                actionLabel="Tải lại"
+                onAction={() => {
+                  void gamesQuery.refetch();
+                  void hobbiesQuery.refetch();
+                }}
+              />
+            }
+            renderItem={({ item }) => {              const active = Boolean(selected[item.id]);
               const label = item.displayName || item.name;
               return (
                 <View style={styles.cell}>

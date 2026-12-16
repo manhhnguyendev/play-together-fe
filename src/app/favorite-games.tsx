@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { gameService } from '@/api/services/catalog';
 import type { GamesModel } from '@/api/types';
-import { AppBar, DetailSkeleton, ErrorView, useToast } from '@/components/ui';
+import { AppBar, DetailSkeleton, EmptyState, ErrorView, useToast } from '@/components/ui';
 import { useResponsive } from '@/hooks/useResponsive';
 import { queryKeys } from '@/lib/queryKeys';
 import { colors, fonts, hitSlop, radius, spacing, type } from '@/theme';
@@ -92,10 +92,22 @@ export default function FavoriteGamesScreen() {
 
       {gamesQuery.isLoading || favoritesQuery.isLoading ? (
         <DetailSkeleton />
-      ) : gamesQuery.isError ? (
-        <ErrorView error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} />
+      ) : gamesQuery.isError || favoritesQuery.isError ? (
+        <ErrorView
+          error={gamesQuery.error ?? favoritesQuery.error}
+          onRetry={() => {
+            void gamesQuery.refetch();
+            void favoritesQuery.refetch();
+          }}
+        />
       ) : games.length === 0 ? (
-        <Text style={styles.empty}>Chưa có dữ liệu</Text>
+        <EmptyState
+          icon="game-controller-outline"
+          title="Chưa có game nào"
+          description="Hệ thống chưa thêm game nào vào danh sách, nên chưa chọn được game yêu thích."
+          actionLabel="Tải lại"
+          onAction={() => void gamesQuery.refetch()}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={[styles.scroll, { paddingHorizontal: gutter }]}
@@ -195,10 +207,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   pressed: { opacity: 0.7 },
-  empty: {
-    fontFamily: fonts.regular,
-    fontSize: type.bodySmall.fontSize,
-    color: colors.textMuted,
-    padding: spacing.lg,
-  },
 });

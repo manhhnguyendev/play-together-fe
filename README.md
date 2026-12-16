@@ -163,6 +163,18 @@ src/app/
   used for the on-screen preview, never sent to the API. Rendering goes through `resolveAssetUrl()`,
   because the path is relative to the API host, not to the app host. When the backend swaps its
   storage driver for a third-party provider, only that helper and `uploads.ts` need to change here.
+- Lists never load a full-size picture: `gridAvatarUrl(thumb, full)` (`src/lib/assets.ts`) prefers the
+  320px copy the API stores beside anything it hosts and falls back to the original when there is none,
+  so a Google photo and a picture that never needed a copy still render. The mappers apply it to every
+  `avatar` field, and a gallery tile uses `thumbLink` while the lightbox keeps `imageLink` — the tap-in
+  view is the one place the real file earns its bytes. A stored URL is not a trusted value, so this
+  never changes what the app asks the server for beyond the path the server itself issued.
+- Every list on a screen has to answer three states — loading, nothing to show, request failed — and
+  `src/lib/__tests__/renderStates.spec.ts` holds that line by reading the sources; the repo has no
+  component-test runner, so the branches are guarded by contract instead of by render. It exists because
+  a section that unmounts itself at zero rows is indistinguishable from a failed request. The shared
+  `SelectField` sheet carries the same rule for its option list (`emptyText`), so a picker fed by a catalog
+  that came back empty says so instead of opening a blank panel.
 - Pages still consume the legacy models re-exported by `src/api/types.ts`; the v2 shapes appear only
   in `src/api/v2` and the services. New screens can use the generated Orval client directly.
 - `ios/` and `android/` are produced by Expo CNG and are git-ignored — configure native behaviour in

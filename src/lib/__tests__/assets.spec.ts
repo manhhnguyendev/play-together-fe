@@ -1,4 +1,4 @@
-import { assetOrigin, resolveAssetUrl } from '../assets';
+import { assetOrigin, gridAvatarUrl, resolveAssetUrl } from '../assets';
 
 describe('resolveAssetUrl', () => {
   it('joins a stored root-relative path onto the API origin', () => {
@@ -24,5 +24,29 @@ describe('resolveAssetUrl', () => {
     // URL, and the origin must still be a usable absolute base for `expo-image`.
     expect(assetOrigin()).toMatch(/^https?:\/\/[^/]+$/);
     expect(assetOrigin()).not.toMatch(/\/api\/v\d+$/);
+  });
+});
+
+describe('gridAvatarUrl', () => {
+  it('loads the 320px copy the server keeps beside a hosted picture', () => {
+    expect(
+      gridAvatarUrl('/uploads/2026-11/6f1d2a1e-thumb.webp', '/uploads/2026-11/6f1d2a1e.jpg'),
+    ).toBe(`${assetOrigin()}/uploads/2026-11/6f1d2a1e-thumb.webp`);
+  });
+
+  it('falls back to the original when there is no copy', () => {
+    expect(gridAvatarUrl(null, '/uploads/2026-11/6f1d2a1e.jpg')).toBe(
+      `${assetOrigin()}/uploads/2026-11/6f1d2a1e.jpg`,
+    );
+    expect(gridAvatarUrl(undefined, '/uploads/2026-11/6f1d2a1e.jpg')).toBe(
+      `${assetOrigin()}/uploads/2026-11/6f1d2a1e.jpg`,
+    );
+  });
+
+  it('passes a provider photo through and answers empty when there is no picture at all', () => {
+    expect(gridAvatarUrl(null, 'https://lh3.googleusercontent.com/a=b96-c')).toBe(
+      'https://lh3.googleusercontent.com/a=b96-c',
+    );
+    expect(gridAvatarUrl(null, null)).toBe('');
   });
 });

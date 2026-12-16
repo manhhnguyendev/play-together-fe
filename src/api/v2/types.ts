@@ -38,6 +38,8 @@ export interface UserSummary {
   name: string;
   email?: string;
   avatarUrl: string | null;
+  /** Grid-sized copy of `avatarUrl`; fall back to it when the server made no copy. */
+  avatarThumbUrl: string | null;
   city: string | null;
   gender: Gender;
   bio: string | null;
@@ -256,6 +258,8 @@ export interface CharityView {
   userId: string;
   organizationName: string;
   avatarUrl: string | null;
+  /** Grid-sized copy of `avatarUrl`; fall back to it when the server made no copy. */
+  avatarThumbUrl: string | null;
   information: string | null;
   address: string | null;
   email: string | null;
@@ -326,6 +330,8 @@ export interface RatingAuthor {
   id: string;
   name: string;
   avatarUrl: string | null;
+  /** Grid-sized copy of `avatarUrl`; fall back to it when the server made no copy. */
+  avatarThumbUrl: string | null;
 }
 
 export interface RatingView {
@@ -347,6 +353,8 @@ export interface ReportParty {
   id: string;
   name: string;
   avatarUrl: string | null;
+  /** Grid-sized copy of `avatarUrl`; fall back to it when the server made no copy. */
+  avatarThumbUrl: string | null;
 }
 
 export interface ReportView {

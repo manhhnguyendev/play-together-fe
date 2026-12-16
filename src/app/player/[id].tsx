@@ -362,6 +362,11 @@ export default function PlayerProfileScreen() {
               />
             ) : datingsQuery.isLoading ? (
               <Text style={styles.emptyText}>Đang tải...</Text>
+            ) : datings.length === 0 ? (
+              <Text style={styles.emptyText}>
+                Người chơi này chưa đặt giờ online. Bạn vẫn có thể gửi yêu cầu và
+                hẹn giờ cụ thể trong tin nhắn.
+              </Text>
             ) : (
               <View style={styles.hoursList}>
                 {DAYS.map(({ day, label }) => {

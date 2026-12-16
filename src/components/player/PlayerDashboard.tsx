@@ -124,35 +124,39 @@ export function PlayerDashboard() {
     toast.show('Đang nhận yêu cầu thuê', 'success');
   };
 
-  const liveList =
-    live.length > 0 ? (
-      <WorkList
-        title="Phiên đang diễn ra"
-        icon="flash-outline"
-        orders={live}
-        loading={liveQuery.isLoading}
-        metaOf={(order) =>
-          `${order.totalTimes} giờ · ${orderGameNames(order).join(', ')}`
-        }
-        onPress={(order) => router.push(`/hiring-stage/${order.id}`)}
-      />
-    ) : null;
+  // Both sections always render. Hiding them when empty was indistinguishable from the request having
+  // failed, which left a player staring at a dashboard with no explanation and no way to retry.
+  const liveList = (
+    <WorkList
+      title="Phiên đang diễn ra"
+      icon="flash-outline"
+      orders={live}
+      loading={liveQuery.isLoading}
+      error={liveQuery.isError && live.length === 0}
+      onRetry={() => void liveQuery.refetch()}
+      metaOf={(order) =>
+        `${order.totalTimes} giờ · ${orderGameNames(order).join(', ')}`
+      }
+      onPress={(order) => router.push(`/hiring-stage/${order.id}`)}
+    />
+  );
 
-  const scheduledList =
-    scheduled.length > 0 ? (
-      <WorkList
-        title="Phiên sắp tới"
-        icon="calendar-outline"
-        orders={scheduled}
-        loading={scheduledQuery.isLoading}
-        metaOf={(order) =>
-          `${order.totalTimes} giờ · ${
-            order.timeStart ? formatDateTime(order.timeStart) : 'chưa hẹn giờ'
-          }`
-        }
-        onPress={(order) => router.push(`/end-order/${order.id}`)}
-      />
-    ) : null;
+  const scheduledList = (
+    <WorkList
+      title="Phiên sắp tới"
+      icon="calendar-outline"
+      orders={scheduled}
+      loading={scheduledQuery.isLoading}
+      error={scheduledQuery.isError && scheduled.length === 0}
+      onRetry={() => void scheduledQuery.refetch()}
+      metaOf={(order) =>
+        `${order.totalTimes} giờ · ${
+          order.timeStart ? formatDateTime(order.timeStart) : 'chưa hẹn giờ'
+        }`
+      }
+      onPress={(order) => router.push(`/end-order/${order.id}`)}
+    />
+  );
 
   // Player mode is a mode, not a busy flag: while it is off nobody can hire this
   // account and the account cannot hire anyone. The switch used to live only in
@@ -214,30 +218,6 @@ export function PlayerDashboard() {
                 onPress={() => router.push('/update-skills')}
               />
             </View>
-          ) : null}
-
-          {scheduledQuery.isError || liveQuery.isError ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Thử tải lại các ca đã hẹn"
-              onPress={() => {
-                void scheduledQuery.refetch();
-                void liveQuery.refetch();
-              }}
-              style={({ pressed }) => [
-                styles.pausedRetry,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons
-                name="alert-circle-outline"
-                size={14}
-                color={colors.warning}
-              />
-              <Text style={styles.pausedRetryText}>
-                Không tải được các ca đã hẹn. Nhấn để thử lại.
-              </Text>
-            </Pressable>
           ) : null}
 
           <View style={styles.pausedActionRow}>
@@ -327,15 +307,37 @@ export function PlayerDashboard() {
 
       {scheduledList}
 
-      {ratings.length > 0 ? (
-        <View style={styles.card}>
-          <SectionHeader
-            title="Đánh giá gần đây"
-            icon="star-outline"
-            actionLabel="Xem tất cả"
-            onAction={() => router.push(`/ratings/${userId}?canReport=1`)}
-          />
-          {ratings.map((rating) => (
+      <View style={styles.card}>
+        <SectionHeader
+          title="Đánh giá gần đây"
+          icon="star-outline"
+          actionLabel={ratings.length > 0 ? 'Xem tất cả' : undefined}
+          onAction={() => router.push(`/ratings/${userId}?canReport=1`)}
+        />
+        {ratingsQuery.isError && ratings.length === 0 ? (
+          <View style={styles.errorRow}>
+            <Text style={styles.errorText}>Không tải được đánh giá.</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Thử tải lại đánh giá"
+              onPress={() => void ratingsQuery.refetch()}
+              style={({ pressed }) => [styles.errorAction, pressed && styles.pressed]}
+            >
+              <Text style={styles.errorActionText}>Thử lại</Text>
+            </Pressable>
+          </View>
+        ) : ratingsQuery.isLoading ? (
+          <>
+            <Skeleton height={15} width="60%" radius={radius.xs} />
+            <Skeleton height={15} width="45%" radius={radius.xs} />
+          </>
+        ) : ratings.length === 0 ? (
+          <Text style={styles.empty}>
+            Chưa có đánh giá nào. Nhận xét đầu tiên sẽ hiện ở đây sau khi phiên
+            thuê hoàn tất.
+          </Text>
+        ) : (
+          ratings.map((rating) => (
             <View key={rating.id} style={styles.ratingRow}>
               <Avatar
                 uri={rating.user?.avatar ?? ''}
@@ -360,9 +362,9 @@ export function PlayerDashboard() {
                 </Text>
               </View>
             </View>
-          ))}
-        </View>
-      ) : null}
+          ))
+        )}
+      </View>
     </>
   );
 }
@@ -654,20 +656,6 @@ const styles = StyleSheet.create({
     fontSize: type.bodySmall.fontSize,
     lineHeight: type.bodySmall.lineHeight,
     color: colors.danger,
-  },
-  pausedRetry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: touchTarget,
-  },
-  pausedRetryText: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: fonts.medium,
-    fontSize: type.caption.fontSize,
-    lineHeight: type.caption.lineHeight,
-    color: colors.warning,
   },
   pausedActionRow: {
     alignSelf: 'center',

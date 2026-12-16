@@ -33,6 +33,8 @@ interface SelectFieldProps {
   error?: string | null;
   /** 'floating' matches TextField's floating variant: filled box, label inside. */
   variant?: 'outline' | 'floating';
+  /** Shown inside the sheet when `options` is empty, e.g. a catalog that has not loaded yet. */
+  emptyText?: string;
 }
 
 export function SelectField({
@@ -43,6 +45,7 @@ export function SelectField({
   onChange,
   error,
   variant = 'outline',
+  emptyText = 'Chưa có lựa chọn nào',
 }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
   const floating = variant === 'floating';
@@ -152,7 +155,16 @@ export function SelectField({
               keyboardShouldPersistTaps="handled"
               accessibilityRole="radiogroup"
               accessibilityLabel={label ?? placeholder}
-              contentContainerStyle={styles.listContent}
+              contentContainerStyle={[
+                styles.listContent,
+                options.length === 0 && styles.listContentEmpty,
+              ]}
+              ListEmptyComponent={
+                <View style={styles.sheetEmpty} accessibilityRole="summary">
+                  <Ionicons name="alert-circle-outline" size={22} color={colors.textMuted} />
+                  <Text style={styles.sheetEmptyText}>{emptyText}</Text>
+                </View>
+              }
               renderItem={({ item }) => {
                 const active = item.value === value;
                 return (
@@ -321,6 +333,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listContent: { paddingBottom: spacing.lg },
+  listContentEmpty: { flexGrow: 1, justifyContent: 'center' },
+  sheetEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
+  },
+  sheetEmptyText: {
+    fontFamily: fonts.regular,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.textMuted,
+    textAlign: 'center',
+    maxWidth: 300,
+  },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

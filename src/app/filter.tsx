@@ -303,6 +303,11 @@ export default function FilterScreen() {
                 onPress={() => void gamesQuery.refetch()}
               />
             </View>
+          ) : (gamesQuery.data ?? []).length === 0 ? (
+            <Text style={styles.gamesEmptyText}>
+              Hệ thống chưa có game nào để lọc. Bạn vẫn dùng được các bộ lọc còn
+              lại.
+            </Text>
           ) : (
             <View style={styles.gamesGrid}>
               {(gamesQuery.data ?? []).map((game) => (
@@ -554,6 +559,13 @@ const styles = StyleSheet.create({
     fontSize: type.bodySmall.fontSize,
     lineHeight: type.bodySmall.lineHeight,
     color: colors.textMuted,
+  },
+  gamesEmptyText: {
+    fontFamily: fonts.regular,
+    fontSize: type.bodySmall.fontSize,
+    lineHeight: type.bodySmall.lineHeight,
+    color: colors.textMuted,
+    paddingVertical: spacing.sm,
   },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,

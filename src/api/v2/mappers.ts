@@ -52,7 +52,7 @@ import type {
   UserSummary,
   WalletSummary,
 } from './types';
-import { resolveAssetUrl } from '@/lib/assets';
+import { gridAvatarUrl, resolveAssetUrl } from '@/lib/assets';
 
 export const ZERO_DATE = '0001-01-01T00:00:00.000Z';
 
@@ -168,7 +168,7 @@ export const toWireOrderStatus = (status?: string | null): OrderStatus | undefin
 
 export const toLegacyUserSummary = (user: UserSummary): GetAllUserModel => ({
   id: user.id,
-  avatar: resolveAssetUrl(user.avatarUrl),
+  avatar: gridAvatarUrl(user.avatarThumbUrl, user.avatarUrl),
   name: user.name,
   isPlayer: user.isPlayer,
   rate: user.rating,
@@ -182,7 +182,7 @@ export const toLegacyOrderUser = (user: UserSummary): OrderUserModel => ({
   id: user.id,
   name: user.name,
   email: user.email ?? '',
-  avatar: resolveAssetUrl(user.avatarUrl),
+  avatar: gridAvatarUrl(user.avatarThumbUrl, user.avatarUrl),
   isActive: user.isActive,
   isPlayer: user.isPlayer,
   status: toLegacyUserStatus(user.status),
@@ -201,7 +201,7 @@ export const toLegacyUserProfile = (
   wallet?: WalletSummary,
 ): UserModel => ({
   id: profile.id,
-  avatar: resolveAssetUrl(profile.avatarUrl),
+  avatar: gridAvatarUrl(profile.avatarThumbUrl, profile.avatarUrl),
   name: profile.name,
   isPlayer: profile.isPlayer,
   dateOfBirth: profile.dateOfBirth ?? '',
@@ -235,7 +235,7 @@ export const toLegacyUserProfile = (
 
 export const toLegacyPlayer = (profile: UserProfile): PlayerModel => ({
   id: profile.id,
-  avatar: resolveAssetUrl(profile.avatarUrl),
+  avatar: gridAvatarUrl(profile.avatarThumbUrl, profile.avatarUrl),
   name: profile.name,
   isPlayer: profile.isPlayer,
   dateOfBirth: profile.dateOfBirth ?? '',
@@ -294,13 +294,13 @@ export const toLegacyGameOfUser = (skill: UserSkill): GameOfUserModel => ({
 
 export const toLegacyHobby = (
   hobby: { id: string; name: string; displayName: string | null },
-  owner: Pick<UserSummary, 'id' | 'name' | 'avatarUrl'>,
+  owner: Pick<UserSummary, 'id' | 'name' | 'avatarUrl' | 'avatarThumbUrl'>,
 ): HobbiesModel => ({
   id: hobby.id,
   user: {
     id: owner.id,
     name: owner.name,
-    avatar: resolveAssetUrl(owner.avatarUrl),
+    avatar: gridAvatarUrl(owner.avatarThumbUrl, owner.avatarUrl),
   },
   game: {
     name: hobby.name,
@@ -372,7 +372,7 @@ export const toLegacyRating = (rating: RatingView): RatingModel => ({
     ? {
         id: rating.rater.id,
         name: rating.rater.name,
-        avatar: resolveAssetUrl(rating.rater.avatarUrl),
+        avatar: gridAvatarUrl(rating.rater.avatarThumbUrl, rating.rater.avatarUrl),
       }
     : null,
   rate: rating.rate,
@@ -389,7 +389,7 @@ export const toLegacyReportOrder = (report: ReportView): ReportOrderModel => ({
 export const toLegacyCharity = (charity: CharityView): CharityModel => ({
   id: charity.id,
   organizationName: charity.organizationName,
-  avatar: resolveAssetUrl(charity.avatarUrl),
+  avatar: gridAvatarUrl(charity.avatarThumbUrl, charity.avatarUrl),
   information: charity.information ?? '',
   address: charity.address ?? '',
   email: charity.email ?? '',

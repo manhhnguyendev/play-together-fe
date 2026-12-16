@@ -12,6 +12,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
+import { gridAvatarUrl } from '@/lib/assets';
 import { queryKeys } from '@/lib/queryKeys';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -87,7 +88,7 @@ function BlockedRow({
   const { type } = useResponsive();
   return (
     <View style={styles.row}>
-      <Avatar uri={entry.user.avatarUrl ?? ''} name={entry.user.name} size={44} />
+      <Avatar uri={gridAvatarUrl(entry.user.avatarThumbUrl, entry.user.avatarUrl)} name={entry.user.name} size={44} />
       <View style={styles.rowBody}>
         <Text style={[styles.name, type.bodySmallMedium]} numberOfLines={1}>
           {entry.user.name}
